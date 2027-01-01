@@ -14,6 +14,10 @@
     crystal_hoe: 50,
     star_sickle: 35,
     moon_scythe: 40,
+    garden_axe: 45,
+    steel_axe: 50,
+    chainsaw: 55,
+    electric_chainsaw: 60,
   };
 
   const PLANTING_WEAR = {

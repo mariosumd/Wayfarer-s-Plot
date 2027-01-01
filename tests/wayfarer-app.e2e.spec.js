@@ -245,6 +245,47 @@ test('gives a watering can capacity upgrade when reaching a multiple of five', a
   await expect(page.locator('#level-up-unlocks')).toContainText('Watering Can capacity +2 (12 max)');
 });
 
+test('orchard trees need their harvesting tool and axes harvest them', async ({ page }) => {
+  await page.goto('/wayfarer_s_plot.html');
+  await page.evaluate(() => {
+    const plots = Array.from({ length: 9 }, (_, id) => ({
+      id,
+      unlocked: id < 3,
+      unlockCost: id < 3 ? 0 : 40 + (id - 3) * 25,
+      crop: id === 0 ? 'apple_tree' : null,
+      plantedAt: id === 0 ? 1 : null,
+      watered: false,
+    }));
+    localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({
+      level: 51,
+      coins: 100,
+      plots,
+      toolInventory: {
+        planting: { id: 'crystal_hoe', durability: 50 },
+        harvesting: { id: 'moon_scythe', durability: 40 },
+        spares: [],
+      },
+    }));
+  });
+  await page.reload();
+  await page.locator('#farm-grid [data-plot="0"]').click();
+  await expect(page.locator('#toast-container')).toContainText('Needs Garden Axe');
+
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('wayfarers_plot_save_v2'));
+    save.toolInventory.harvesting = { id: 'garden_axe', durability: 10 };
+    localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify(save));
+  });
+  await page.reload();
+  await page.locator('#farm-grid [data-plot="0"]').click();
+
+  const savedFarm = await page.evaluate(() => JSON.parse(localStorage.getItem('wayfarers_plot_save_v2')));
+  expect(savedFarm.stats.harvested).toBe(1);
+  expect(savedFarm.coins).toBe(415);
+  expect(savedFarm.toolInventory.harvesting.id).toBe('garden_axe');
+  expect(savedFarm.toolInventory.harvesting.durability).toBe(9);
+});
+
 test('hides locked pouch items until the player owns them', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({

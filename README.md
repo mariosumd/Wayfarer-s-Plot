@@ -26,7 +26,7 @@ Exploration is GPS-only in this build. The radar shows 15 forage spots across 25
 
 New farms start with 9 plots, with 3 open to plant and 6 available to buy with coins. Each Land Deed adds another row of 3 plots; buy each new plot with coins. There is no fixed limit to the number of garden rows. The watering can refills when you collect Spring Dew in Explore.
 
-The watering can gains 2 capacity every 5 levels, reaching 30 at Level 50. XP requirements are about 20% higher across the progression curve, with the larger milestones retaining their existing level unlocks.
+The watering can gains 2 capacity every 5 levels, reaching 30 at Level 50 and 50 at Level 100. XP requirements are about 20% higher across the progression curve, with the larger milestones retaining their existing level unlocks.
 
 The Pouch lists unlocked seeds and soil boosters, plus locked items the player already owns.
 
@@ -52,7 +52,7 @@ The Tailwind CSS browser runtime is not used. The generated stylesheet is local,
 
 ## Game systems
 
-Progression unlocks crops, planting tools, harvest tools, and soil boosters through Level 50. New crops arrive every other level after Level 6, with tool upgrades and fertilizers at milestone levels.
+Progression unlocks crops, planting tools, harvest tools, and soil boosters through Level 100. Levels 51–100 add orchard bushes, vines, and trees such as olives, grapes, apples, and oranges. Garden Axes and Chainsaws unlock at milestones and are required to harvest higher tier trees. New crops arrive every other level, with tool upgrades and fertilizers at milestone levels.
 
 Tool durability and Tool Shed drops are handled in `game/wayfarer_s_plot_tools.js`. Planting costs 1, 3, 5, or 7 durability by crop tier. The Wood Hoe has 20 durability, the Iron Trowel 30, and the separate Copper Scythe 30 (with a 30% harvest bonus). The Iron Trowel replaces the Wood Hoe; Tool Shed finds do not bypass level unlocks, and duplicates become spares.
 
@@ -61,7 +61,7 @@ Third-party license details are in `game/THIRD-PARTY-NOTICES.txt`.
 
 ## Tests
 
-The unit tests cover progression and tool rules. Playwright opens the game in Chromium and checks planting, the GPS radar, compass drawing, and the Level 50 pouch.
+The unit tests cover progression and tool rules. Playwright opens the game in Chromium and checks planting, the GPS radar, compass drawing, orchard harvest tools, and high-level pouch unlocks.
 
 Install Node.js 24 or newer, then run:
 

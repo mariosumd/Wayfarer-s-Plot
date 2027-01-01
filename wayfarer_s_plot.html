@@ -712,6 +712,18 @@
           value: 70 + index * 7,
         };
       });
+      (window.WayfarerProgression.ORCHARD_CROPS || []).forEach(([id, name, emoji, category], index) => {
+        CROPS[id] = {
+          name,
+          category,
+          seedEmoji: '🌱',
+          sproutEmoji: category === 'tree' ? '🌿' : '🍃',
+          growingEmoji: category === 'tree' ? '🌳' : emoji,
+          readyEmoji: emoji,
+          growMs: 90000 + index * 3000,
+          value: 180 + index * 14,
+        };
+      });
       const CROP_KEYS = Object.keys(CROPS);
 
       const NODE_TYPES = {
@@ -1617,6 +1629,11 @@
 
         // Ready -> Harvest
         if (elapsed >= needed) {
+          const harvestCheck = window.WayfarerProgression.canHarvestCrop(plot.crop, state);
+          if (!harvestCheck.ok) {
+            showToast(harvestCheck.reason, 'terra');
+            return;
+          }
           const toolUse = window.WayfarerTools.useForHarvest(state.toolInventory);
           const bonusMult = 1 + toolUse.bonus;
           const earned = Math.round(crop.value * bonusMult);

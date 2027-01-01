@@ -39,6 +39,13 @@
     moon_scythe: { id: 'moon_scythe', name: 'Moon Scythe', emoji: '🌙', tier: 5, role: 'harvesting', coinBonus: 0.6, desc: 'A rare scythe with a generous harvest bonus.' },
   };
 
+  Object.assign(TOOLS, {
+    garden_axe: { id: 'garden_axe', name: 'Garden Axe', emoji: '\u{1FA93}', tier: 6, role: 'harvesting', coinBonus: 0.75, desc: 'Chops through sturdy orchard branches.' },
+    steel_axe: { id: 'steel_axe', name: 'Steel Axe', emoji: '\u2692\uFE0F', tier: 7, role: 'harvesting', coinBonus: 0.9, desc: 'A sharp, balanced axe for mature trees.' },
+    chainsaw: { id: 'chainsaw', name: 'Chainsaw', emoji: '\u{1FA9A}', tier: 8, role: 'harvesting', coinBonus: 1.1, desc: 'Cuts through the thickest orchard trunks.' },
+    electric_chainsaw: { id: 'electric_chainsaw', name: 'Electric Chainsaw', emoji: '\u26A1', tier: 9, role: 'harvesting', coinBonus: 1.3, desc: 'A powerful quiet saw for legendary trees.' },
+  });
+
   const FERTILIZERS = {
     compost: {
       id: 'compost',
@@ -56,7 +63,7 @@
   };
 
   /**
-   * Level progression table through Level 50.
+   * Level progression table through Level 100.
    * `season` is future-proofed ('any' for now; later 'spring'|'summer'|'autumn'|'winter').
    */
   const LEVEL_CONFIG = {
@@ -129,6 +136,40 @@
     50: { unlocksFertilizers: ['evergreen_compost'] },
   };
 
+  const ORCHARD_CROPS = [
+    ['apple_tree', 'Apple Tree', '\u{1F34E}', 'tree'],
+    ['orange_tree', 'Orange Tree', '\u{1F34A}', 'tree'],
+    ['olive_bush', 'Olive Bush', '\u{1FAB4}', 'bush'],
+    ['grape_vine', 'Grape Vine', '\u{1F347}', 'vine'],
+    ['lemon_tree', 'Lemon Tree', '\u{1F34B}', 'tree'],
+    ['blueberry_bush', 'Blueberry Bush', '\u{1FAD0}', 'bush'],
+    ['cherry_tree', 'Cherry Tree', '\u{1F352}', 'tree'],
+    ['raspberry_bush', 'Raspberry Bush', '\u{1FAD0}', 'bush'],
+    ['pear_tree', 'Pear Tree', '\u{1F350}', 'tree'],
+    ['fig_tree', 'Fig Tree', '\u{1FAD2}', 'tree'],
+    ['blackberry_bush', 'Blackberry Bush', '\u{1FAD0}', 'bush'],
+    ['pomegranate_tree', 'Pomegranate Tree', '\u{1F9C3}', 'tree'],
+    ['kiwi_vine', 'Kiwi Vine', '\u{1F95D}', 'vine'],
+    ['apricot_tree', 'Apricot Tree', '\u{1F351}', 'tree'],
+    ['gooseberry_bush', 'Gooseberry Bush', '\u{1FAD0}', 'bush'],
+    ['plum_tree', 'Plum Tree', '\u{1F7E3}', 'tree'],
+    ['mulberry_tree', 'Mulberry Tree', '\u{1FAD0}', 'tree'],
+    ['elderberry_bush', 'Elderberry Bush', '\u{1FAD0}', 'bush'],
+    ['hazelnut_bush', 'Hazelnut Bush', '\u{1F330}', 'bush'],
+    ['mango_tree', 'Mango Tree', '\u{1F96D}', 'tree'],
+    ['avocado_tree', 'Avocado Tree', '\u{1F951}', 'tree'],
+    ['lime_tree', 'Lime Tree', '\u{1F34B}', 'tree'],
+    ['golden_apple_tree', 'Golden Apple Tree', '\u{1F34E}', 'tree'],
+    ['crystal_grape_vine', 'Crystal Grape Vine', '\u{1F347}', 'vine'],
+    ['starfruit_tree', 'Starfruit Tree', '\u2B50', 'tree'],
+  ];
+  const ORCHARD_TOOLS = {
+    51: ['garden_axe'],
+    65: ['steel_axe'],
+    85: ['chainsaw'],
+    95: ['electric_chainsaw'],
+  };
+
   for (let level = 7; level <= 50; level += 1) {
     LEVEL_CONFIG[level] = {
       xpToNext: 360 + Math.floor((level - 7) / 5) * 48,
@@ -163,7 +204,26 @@
       ...unlocks,
     };
   });
-  const MAX_CONFIGURED_LEVEL = 50;
+  for (let level = 51; level <= 100; level += 1) {
+    LEVEL_CONFIG[level] = {
+      xpToNext: 360 + Math.floor((level - 7) / 5) * 48,
+      levelUpCoins: 90 + (level - 7) * 5,
+      unlocksCrops: [],
+      unlocksTools: ORCHARD_TOOLS[level] || [],
+      unlocksFertilizers: [],
+      note: 'Keep tending your orchard for another coin reward.',
+    };
+  }
+  ORCHARD_CROPS.forEach(([crop], index) => {
+    const level = 51 + index * 2;
+    LEVEL_CONFIG[level] = {
+      ...LEVEL_CONFIG[level],
+      unlocksCrops: [crop],
+      unlocksTools: ORCHARD_TOOLS[level] || [],
+      note: `${crop.split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')} unlocked.`,
+    };
+  });
+  const MAX_CONFIGURED_LEVEL = 100;
 
   /**
    * Crop requirements & future season metadata.
@@ -183,6 +243,17 @@
           : level >= 12 ? 'steel_hoe' : 'iron_trowel';
     CROP_REQUIREMENTS[crop] = { requiredTool, requiredFertilizer: null, season: 'any' };
   });
+  ORCHARD_CROPS.forEach(([crop, , , category], index) => {
+    const level = 51 + index * 2;
+    const requiredHarvestTool = level >= 95 ? 'electric_chainsaw'
+      : level >= 85 ? 'chainsaw'
+        : level >= 65 ? 'steel_axe' : 'garden_axe';
+    CROP_REQUIREMENTS[crop] = {
+      requiredTool: 'crystal_hoe',
+      season: 'any',
+      ...(category === 'tree' ? { requiredHarvestTool } : {}),
+    };
+  });
 
   function getLevelConfig(level) {
     const numericLevel = Number(level);
@@ -193,7 +264,7 @@
         unlocksCrops: [],
         unlocksTools: [],
         unlocksFertilizers: [],
-        note: 'Keep earning XP for coin rewards; all farm upgrades through Level 50 are unlocked.',
+        note: 'Keep earning XP for coin rewards; all orchard upgrades through Level 100 are unlocked.',
       };
     }
     return LEVEL_CONFIG[Math.max(1, normalizedLevel)];
@@ -281,11 +352,27 @@
     return { ok: true, reason: '' };
   }
 
+  function canHarvestCrop(cropKey, state) {
+    if (!getUnlockedCrops(state.level).includes(cropKey)) {
+      return { ok: false, reason: 'Unlock this crop by leveling up.' };
+    }
+    const requirement = CROP_REQUIREMENTS[cropKey] || {};
+    if (!requirement.requiredHarvestTool) return { ok: true, reason: '' };
+    const requiredTool = TOOLS[requirement.requiredHarvestTool];
+    const active = state.toolInventory && state.toolInventory.harvesting;
+    const equipped = active && TOOLS[active.id];
+    if (!requiredTool || !equipped || active.durability <= 0 || equipped.tier < requiredTool.tier) {
+      return { ok: false, reason: `Needs ${requiredTool ? requiredTool.name : requirement.requiredHarvestTool}. Find a Tool Shed for a usable tool.` };
+    }
+    return { ok: true, reason: '' };
+  }
+
   global.WayfarerProgression = {
     TOOLS,
     FERTILIZERS,
     LEVEL_CONFIG,
     CROP_REQUIREMENTS,
+    ORCHARD_CROPS,
     getLevelConfig,
     getXpNeededForLevel,
     getWaterCapacity,
@@ -294,5 +381,6 @@
     getUnlockedTools,
     getUnlockedFertilizers,
     canPlantCrop,
+    canHarvestCrop,
   };
 })(typeof window !== 'undefined' ? window : this);

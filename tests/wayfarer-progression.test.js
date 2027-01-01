@@ -18,10 +18,10 @@ function loadGameModules() {
   return context.window;
 }
 
-test('progression has a valid XP config for every level through 50', () => {
+test('progression has a valid XP config for every level through 100', () => {
   const { WayfarerProgression } = loadGameModules();
 
-  for (let level = 1; level <= 50; level += 1) {
+  for (let level = 1; level <= 100; level += 1) {
     const config = WayfarerProgression.getLevelConfig(level);
     assert.ok(config, `level ${level} has a config`);
     assert.ok(config.xpToNext > 0, `level ${level} has an XP requirement`);
@@ -37,15 +37,54 @@ test('watering can capacity increases by two every five levels', () => {
   assert.equal(WayfarerProgression.getWaterCapacity(5), 12);
   assert.equal(WayfarerProgression.getWaterCapacity(10), 14);
   assert.equal(WayfarerProgression.getWaterCapacity(50), 30);
+  assert.equal(WayfarerProgression.getWaterCapacity(100), 50);
 });
 
-test('XP requirements are about 20 percent higher through Level 50', () => {
+test('XP requirements are about 20 percent higher through Level 100', () => {
   const { WayfarerProgression } = loadGameModules();
 
   assert.equal(WayfarerProgression.getXpNeededForLevel(1), 72);
   assert.equal(WayfarerProgression.getXpNeededForLevel(5), 264);
   assert.equal(WayfarerProgression.getXpNeededForLevel(7), 360);
   assert.equal(WayfarerProgression.getXpNeededForLevel(50), 744);
+  assert.equal(WayfarerProgression.getXpNeededForLevel(100), 1224);
+});
+
+test('orchard crops and harvesting tools unlock through Level 100', () => {
+  const { WayfarerProgression } = loadGameModules();
+
+  assert.ok(WayfarerProgression.getUnlockedCrops(51).includes('apple_tree'));
+  assert.ok(WayfarerProgression.getUnlockedCrops(51).includes('sunflower'));
+  assert.ok(!WayfarerProgression.getUnlockedCrops(51).includes('orange_tree'));
+  assert.ok(WayfarerProgression.getUnlockedCrops(53).includes('orange_tree'));
+  assert.ok(WayfarerProgression.getUnlockedCrops(55).includes('olive_bush'));
+  assert.ok(WayfarerProgression.getUnlockedCrops(57).includes('grape_vine'));
+  const olive = WayfarerProgression.ORCHARD_CROPS.find(([crop]) => crop === 'olive_bush');
+  const grape = WayfarerProgression.ORCHARD_CROPS.find(([crop]) => crop === 'grape_vine');
+  assert.equal(olive[1], 'Olive Bush');
+  assert.equal(olive[3], 'bush');
+  assert.equal(grape[1], 'Grape Vine');
+  assert.equal(grape[3], 'vine');
+  assert.ok(WayfarerProgression.getUnlockedTools(51).includes('garden_axe'));
+  assert.ok(WayfarerProgression.getUnlockedTools(65).includes('steel_axe'));
+  assert.ok(WayfarerProgression.getUnlockedTools(85).includes('chainsaw'));
+  assert.ok(WayfarerProgression.getUnlockedTools(95).includes('electric_chainsaw'));
+  assert.ok(WayfarerProgression.getUnlockedCrops(99).includes('starfruit_tree'));
+});
+
+test('orchard trees require an appropriate axe or chainsaw to harvest', () => {
+  const { WayfarerProgression } = loadGameModules();
+  const baseState = {
+    level: 51,
+    toolInventory: { harvesting: { id: 'moon_scythe', durability: 12 } },
+  };
+
+  assert.equal(WayfarerProgression.canHarvestCrop('apple_tree', baseState).ok, false);
+  assert.equal(WayfarerProgression.canHarvestCrop('apple_tree', {
+    ...baseState,
+    toolInventory: { harvesting: { id: 'garden_axe', durability: 12 } },
+  }).ok, true);
+  assert.equal(WayfarerProgression.canHarvestCrop('orange_tree', baseState).ok, false);
 });
 
 test('later crop unlocks have their required planting tools unlocked in time', () => {
@@ -76,7 +115,8 @@ test('seed drops stay at the player level except for rare crops one or two level
   assert.equal(WayfarerProgression.pickSeedDrop(1, rolls(0.99, 0.99)), 'sunflower');
   assert.equal(WayfarerProgression.pickSeedDrop(1, rolls(0.01, 0.99)), 'moonberry');
   assert.equal(WayfarerProgression.pickSeedDrop(2, rolls(0.01, 0.99)), 'lavender');
-  assert.equal(WayfarerProgression.pickSeedDrop(50, rolls(0.01, 0.99)), 'sunflower');
+  assert.equal(WayfarerProgression.pickSeedDrop(50, rolls(0.01, 0.99)), 'apple_tree');
+  assert.equal(WayfarerProgression.pickSeedDrop(51, rolls(0.01, 0.99)), 'orange_tree');
 });
 
 test('finding a higher tier harvest tool equips it and resets its durability', () => {

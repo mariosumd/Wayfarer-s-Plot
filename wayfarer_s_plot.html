@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#7F9A7F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Wayfarer's Plot" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Wayfarer's Plot — Cozy GPS Farm</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Quicksand & Nunito for warm lo-fi cozy legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF5EA',
+            parchment: '#EFE5D1',
+            sand: '#E4D5B9',
+            sage: '#7F9A7F',
+            'sage-dark': '#5F7A5F',
+            'sage-light': '#E2ECE0',
+            terracotta: '#C87A5B',
+            'terra-dark': '#A65F43',
+            honey: '#E8B85C',
+            'honey-dark': '#C9983A',
+            ink: '#3C352C',
+            'ink-soft': '#6E6254',
+            skysoft: '#82A8BE',
+            soil: '#8B684C',
+            'soil-wet': '#654933',
+          },
+          fontFamily: {
+            display: ['Quicksand', 'Nunito', 'sans-serif'],
+            sans: ['Nunito', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            cozy: '0 6px 20px -6px rgba(60, 53, 44, 0.14)',
+            'cozy-sm': '0 3px 10px -3px rgba(60, 53, 44, 0.12)',
+            'btn-sage': '0 4px 0 #5F7A5F',
+            'btn-terra': '0 4px 0 #A65F43',
+            'btn-honey': '0 4px 0 #C9983A',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: #FAF5EA;
+      background-image:
+        radial-gradient(rgba(127, 154, 127, 0.12) 1px, transparent 1px),
+        radial-gradient(rgba(200, 122, 91, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      color: #3C352C;
+      font-family: 'Nunito', system-ui, sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    .cozy-press {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .cozy-press:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.7); opacity: 0.7; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+    .radar-pulse {
+      animation: pulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      transform-origin: center;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, -14px) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-anim {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+
+    /* Hide scrollbar cleanly for horizontal seed strip */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Safe bottom spacing for phones with home indicators */
+    .pb-safe {
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+  <!-- Toast Notification Container (No alert/confirm!) -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-4 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- App Shell -->
+  <div class="w-full max-w-md min-h-screen flex flex-col relative pb-28">
+
+    <!-- STICKY TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-parchment px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand & Level -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-sage-light border-2 border-sage/30 flex items-center justify-center text-xl shadow-cozy-sm shrink-0">
+            🌾
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-display font-bold text-base leading-tight text-ink truncate">Wayfarer's Plot</h1>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="hdr-level" class="text-[11px] font-extrabold text-sage-dark bg-sage-light px-1.5 py-0.5 rounded-md">Lv. 1</span>
+              <div class="w-14 h-1.5 bg-parchment rounded-full overflow-hidden">
+                <div id="hdr-xp-bar" class="h-full bg-sage rounded-full transition-all duration-300" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resources & Quick Install -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 bg-white/90 border border-honey/40 px-2.5 py-1.5 rounded-2xl shadow-cozy-sm" title="Coins">
+            <span class="text-sm">🪙</span>
+            <span id="hdr-coins" class="text-xs font-extrabold text-ink tabular-nums">40</span>
+          </div>
+          <div class="flex items-center gap-1 bg-white/90 border border-skysoft/40 px-2.5 py-1.5 rounded-2xl shadow-cozy-sm" title="Watering Can">
+            <span class="text-sm">💧</span>
+            <span id="hdr-water" class="text-xs font-extrabold text-ink tabular-nums">8/10</span>
+          </div>
+          <button id="hdr-install-btn" type="button" title="Install App"
+            class="cozy-press w-8 h-8 rounded-2xl bg-sage text-white flex items-center justify-center text-sm shadow-cozy-sm border border-sage-dark">
+            📲
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 px-4 pt-4 space-y-4">
+
+      <!-- ===================================== -->
+      <!-- TAB 1: FARM                           -->
+      <!-- ===================================== -->
+      <section id="view-farm" class="space-y-4">
+
+        <!-- Cozy Status Banner -->
+        <div class="bg-white/80 rounded-3xl p-3.5 border border-parchment shadow-cozy-sm flex items-center justify-between gap-2">
+          <div>
+            <div class="font-display font-bold text-sm text-ink flex items-center gap-1.5">
+              <span>🏡</span> Your Sanctuary Plot
+            </div>
+            <p class="text-[11px] font-semibold text-ink-soft">Tap soil to plant, water to sprout faster, harvest when ripe.</p>
+          </div>
+          <button id="refill-water-btn" type="button"
+            class="cozy-press shrink-0 px-2.5 py-1.5 rounded-2xl bg-skysoft/20 border border-skysoft/40 text-ink text-[11px] font-extrabold flex items-center gap-1">
+            <span>⛲</span> Refill
+          </button>
+        </div>
+
+        <!-- Seed Selector Strip -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-ink-soft">Seed Pouch</span>
+            <span id="active-seed-label" class="text-[11px] font-bold text-sage-dark">Selected: Moonberry</span>
+          </div>
+          <div id="seed-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+
+        <!-- 3x4 Farm Plot Grid -->
+        <div class="bg-sage-light/60 rounded-[28px] p-3.5 border-2 border-sage/25 shadow-cozy">
+          <div id="farm-grid" class="grid grid-cols-3 gap-2.5">
+            <!-- Dynamically rendered 12 plots (6 unlocked, 6 locked) -->
+          </div>
+        </div>
+
+        <!-- Quick Hint -->
+        <div class="bg-parchment/60 border border-sand rounded-2xl p-3 flex items-center gap-2.5">
+          <span class="text-lg">🧭</span>
+          <p class="text-[11px] font-semibold text-ink-soft leading-snug">
+            Running low on seeds or want free land deeds? Head over to <strong class="text-ink">Explore</strong> and forage nearby nodes!
+          </p>
+        </div>
+
+      </section>
+
+      <!-- ===================================== -->
+      <!-- TAB 2: EXPLORE (GPS + WALK MODE)      -->
+      <!-- ===================================== -->
+      <section id="view-explore" class="hidden space-y-4">
+
+        <!-- GPS Status & Walk Mode Toggle Card -->
+        <div class="bg-white/85 rounded-3xl p-3.5 border border-parchment shadow-cozy-sm flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="gps-dot" class="w-2.5 h-2.5 rounded-full bg-honey shrink-0"></span>
+              <span id="gps-status-text" class="text-xs font-extrabold text-ink truncate">Walk Mode Active</span>
+            </div>
+            <p id="gps-coords-text" class="text-[11px] font-semibold text-ink-soft mt-0.5 truncate">Tap radar or use arrows to wander</p>
+          </div>
+          <button id="walk-sim-toggle" type="button"
+            class="cozy-press shrink-0 px-3 py-1.5 rounded-2xl text-xs font-extrabold border-2 transition-all bg-terracotta text-white border-terra-dark shadow-cozy-sm">
+            Walk Mode: ON
+          </button>
+        </div>
+
+        <!-- Interactive Radar Canvas Card -->
+        <div class="bg-white/85 rounded-[28px] p-3.5 border-2 border-parchment shadow-cozy space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <span class="font-display font-bold text-sm text-ink">Local Foraging Radar</span>
+            <span class="text-[11px] font-bold text-ink-soft bg-parchment/80 px-2 py-0.5 rounded-full">120m range</span>
+          </div>
+
+          <!-- Responsive Radar Container -->
+          <div class="relative w-full aspect-square max-w-[320px] mx-auto rounded-full overflow-hidden border-4 border-sage/30 bg-sage-light/70 shadow-inner">
+            <canvas id="radar-canvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+            <!-- Compass North Marker -->
+            <span class="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-sage-dark bg-cream/90 px-1.5 rounded-full border border-sage/20">N</span>
+          </div>
+
+          <!-- Tap to Walk D-Pad Controls -->
+          <div id="walk-sim-controls" class="pt-1 flex flex-col items-center gap-1.5">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-ink-soft">Tap to walk or use arrows</span>
+            <div class="flex items-center gap-2">
+              <button type="button" data-dir="W" class="sim-dir-btn cozy-press w-11 h-11 rounded-2xl bg-parchment border border-sand font-extrabold text-ink text-base shadow-cozy-sm">←</button>
+              <div class="flex flex-col gap-1.5">
+                <button type="button" data-dir="N" class="sim-dir-btn cozy-press w-11 h-10 rounded-2xl bg-parchment border border-sand font-extrabold text-ink text-base shadow-cozy-sm">↑</button>
+                <button type="button" data-dir="S" class="sim-dir-btn cozy-press w-11 h-10 rounded-2xl bg-parchment border border-sand font-extrabold text-ink text-base shadow-cozy-sm">↓</button>
+              </div>
+              <button type="button" data-dir="E" class="sim-dir-btn cozy-press w-11 h-11 rounded-2xl bg-parchment border border-sand font-extrabold text-ink text-base shadow-cozy-sm">→</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="gps-enable-btn" type="button"
+              class="cozy-press flex-1 py-2 rounded-2xl bg-sage-light border border-sage/30 text-sage-dark font-extrabold text-xs">
+              📡 Use Real GPS
+            </button>
+            <button id="respawn-nodes-btn" type="button"
+              class="cozy-press flex-1 py-2 rounded-2xl bg-parchment border border-sand text-ink font-extrabold text-xs">
+              🔄 Refresh Spots
+            </button>
+          </div>
+        </div>
+
+        <!-- Nearby Nodes List -->
+        <div class="space-y-2">
+          <h2 class="font-display font-bold text-sm text-ink px-1">Nearby Forage Spots</h2>
+          <div id="nodes-list" class="space-y-2">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ===================================== -->
+      <!-- TAB 3: DAILY MISSIONS                 -->
+      <!-- ===================================== -->
+      <section id="view-missions" class="hidden space-y-4">
+
+        <!-- Header + Countdown -->
+        <div class="bg-white/85 rounded-3xl p-4 border border-parchment shadow-cozy-sm flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base text-ink flex items-center gap-1.5">
+              <span>📋</span> Daily Errands
+            </h2>
+            <p class="text-[11px] font-semibold text-ink-soft">3 random cozy goals every day</p>
+          </div>
+          <div class="text-right bg-parchment/80 border border-sand rounded-2xl px-3 py-1.5 shrink-0">
+            <div class="text-[9px] font-extrabold uppercase tracking-wider text-ink-soft">Resets in</div>
+            <div id="mission-countdown" class="text-xs font-extrabold text-terracotta tabular-nums">--:--:--</div>
+          </div>
+        </div>
+
+        <!-- 3 Missions Container -->
+        <div id="missions-list" class="space-y-3">
+          <!-- Dynamically rendered -->
+        </div>
+
+        <div class="bg-honey/20 border border-honey/40 rounded-2xl p-3 flex items-start gap-2.5">
+          <span class="text-lg">✨</span>
+          <p class="text-[11px] font-semibold text-ink-soft leading-relaxed">
+            Progress saves locally on your device. Both real GPS walks and Tap to Walk steps count toward daily errands!
+          </p>
+        </div>
+
+      </section>
+
+      <!-- ===================================== -->
+      <!-- TAB 4: POUCH & SETTINGS               -->
+      <!-- ===================================== -->
+      <section id="view-pouch" class="hidden space-y-4">
+
+        <!-- Pouch Inventory Card -->
+        <div class="bg-white/85 rounded-3xl p-4 border border-parchment shadow-cozy-sm space-y-3">
+          <h2 class="font-display font-bold text-base text-ink flex items-center gap-1.5">
+            <span>🎒</span> Wayfarer's Pouch
+          </h2>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-parchment/60 rounded-2xl p-2.5 border border-sand">
+              <div class="text-[10px] font-extrabold uppercase text-ink-soft">Land Deeds</div>
+              <div class="text-base font-extrabold text-ink mt-0.5 flex items-center gap-1">
+                <span>📜</span> <span id="stat-deeds">0</span>
+              </div>
+            </div>
+            <div class="bg-parchment/60 rounded-2xl p-2.5 border border-sand">
+              <div class="text-[10px] font-extrabold uppercase text-ink-soft">Watering Can</div>
+              <div class="text-sm font-extrabold text-ink mt-1" id="stat-can">Lv. 1 (10 max)</div>
+            </div>
+            <div class="bg-parchment/60 rounded-2xl p-2.5 border border-sand">
+              <div class="text-[10px] font-extrabold uppercase text-ink-soft">Copper Hoe</div>
+              <div class="text-sm font-extrabold text-ink mt-1" id="stat-hoe">Lv. 1 (+0% coins)</div>
+            </div>
+            <div class="bg-parchment/60 rounded-2xl p-2.5 border border-sand">
+              <div class="text-[10px] font-extrabold uppercase text-ink-soft">Lifetime Stats</div>
+              <div class="text-[11px] font-extrabold text-ink mt-1">
+                <span id="stat-harvested">0</span> crops · <span id="stat-walked">0</span>m walked
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-ink-soft mb-1.5">Seeds Stored</div>
+            <div id="pouch-seeds-list" class="grid grid-cols-2 gap-2">
+              <!-- Dynamically rendered -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Install App (PWA) Card -->
+        <div class="bg-white/85 rounded-3xl p-4 border border-parchment shadow-cozy-sm space-y-2.5">
+          <h3 class="font-display font-bold text-sm text-ink flex items-center gap-1.5">
+            <span>📲</span> Install on Your Phone
+          </h3>
+          <p class="text-[11px] font-semibold text-ink-soft leading-relaxed">
+            Add <strong>Wayfarer's Plot</strong> to your home screen so it opens full-screen like a native app. All data stays locally on your device.
+          </p>
+          <button id="pouch-install-btn" type="button"
+            class="cozy-press w-full py-2.5 rounded-2xl bg-sage text-white font-extrabold text-xs shadow-btn-sage">
+            Install App to Home Screen
+          </button>
+          <div id="ios-install-tip" class="bg-sage-light/70 border border-sage/30 rounded-2xl p-2.5 text-[11px] font-semibold text-ink-soft">
+            <strong>iPhone / iPad (Safari):</strong> Tap the <strong>Share</strong> icon, then select <strong>Add to Home Screen</strong>.
+          </div>
+        </div>
+
+        <!-- Settings & Testing Card -->
+        <div class="bg-white/85 rounded-3xl p-4 border border-parchment shadow-cozy-sm space-y-2.5">
+          <h3 class="font-display font-bold text-sm text-ink flex items-center gap-1.5">
+            <span>⚙️</span> Settings & Testing
+          </h3>
+        <!-- Settings Card -->
+        <div class="bg-white/85 rounded-3xl p-4 border border-parchment shadow-cozy-sm space-y-2.5">
+          <h3 class="font-display font-bold text-sm text-ink flex items-center gap-1.5">
+            <span>⚙️</span> Settings
+          </h3>
+
+          <button id="sound-toggle-btn" type="button"
+            class="cozy-press w-full py-2 rounded-2xl bg-parchment border border-sand text-ink font-extrabold text-xs flex items-center justify-center gap-1.5">
+            <span id="sound-icon">🔊</span> Cozy Chimes: <span id="sound-label">ON</span>
+          </button>
+
+          <!-- Inline Reset Confirmation (No window.confirm!) -->
+          <div class="pt-1">
+            <button id="reset-open-btn" type="button"
+              class="cozy-press w-full py-2 rounded-2xl bg-terracotta/15 border border-terracotta/40 text-terra-dark font-extrabold text-xs">
+              🗑️ Reset Save Data
+            </button>
+            <div id="reset-confirm-box" class="hidden mt-2 bg-terracotta/10 border border-terracotta/40 rounded-2xl p-3 text-center space-y-2">
+              <p class="text-[11px] font-bold text-terra-dark">Are you sure? This clears your local farm, coins, and missions.</p>
+              <div class="flex items-center gap-2">
+                <button id="reset-cancel-btn" type="button" class="cozy-press flex-1 py-1.5 rounded-xl bg-white border border-sand text-xs font-extrabold text-ink">Cancel</button>
+                <button id="reset-confirm-btn" type="button" class="cozy-press flex-1 py-1.5 rounded-xl bg-terracotta text-white text-xs font-extrabold">Yes, Reset</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- FIXED BOTTOM NAVIGATION (4 Tabs) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 px-3 pt-2 pb-safe pointer-events-none">
+      <div class="pointer-events-auto bg-white/95 backdrop-blur-md border-2 border-parchment rounded-3xl shadow-cozy p-1.5 grid grid-cols-4 gap-1">
+        <button id="nav-farm" type="button"
+          class="nav-btn cozy-press flex flex-col items-center justify-center py-2 rounded-2xl font-extrabold text-[11px] transition-all bg-sage text-white shadow-cozy-sm">
+          <span class="text-base leading-none mb-0.5">🏡</span>
+          <span>Farm</span>
+        </button>
+        <button id="nav-explore" type="button"
+          class="nav-btn cozy-press relative flex flex-col items-center justify-center py-2 rounded-2xl font-extrabold text-[11px] transition-all text-ink-soft hover:bg-parchment/60">
+          <span class="text-base leading-none mb-0.5">🧭</span>
+          <span>Explore</span>
+          <span id="explore-dot" class="hidden absolute top-1.5 right-3 w-2 h-2 rounded-full bg-sage"></span>
+        </button>
+        <button id="nav-missions" type="button"
+          class="nav-btn cozy-press relative flex flex-col items-center justify-center py-2 rounded-2xl font-extrabold text-[11px] transition-all text-ink-soft hover:bg-parchment/60">
+          <span class="text-base leading-none mb-0.5">📋</span>
+          <span>Missions</span>
+          <span id="missions-dot" class="hidden absolute top-1.5 right-3 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-white"></span>
+        </button>
+        <button id="nav-pouch" type="button"
+          class="nav-btn cozy-press flex flex-col items-center justify-center py-2 rounded-2xl font-extrabold text-[11px] transition-all text-ink-soft hover:bg-parchment/60">
+          <span class="text-base leading-none mb-0.5">🎒</span>
+          <span>Pouch</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. SAFE STORAGE HELPER (In-memory fallback for iframes)
+      // ============================================================
+      const STORAGE_KEY = 'wayfarers_plot_save_v2';
+      let memoryStore = null;
+
+      function safeReadStorage(key) {
+        try {
+          if (typeof window !== 'undefined' && window.localStorage) {
+            return window.localStorage.getItem(key);
+          }
+        } catch (err) {
+          // Storage blocked in sandboxed iframe
+        }
+        return memoryStore;
+      }
+
+      function safeWriteStorage(key, value) {
+        memoryStore = value;
+        try {
+          if (typeof window !== 'undefined' && window.localStorage) {
+            window.localStorage.setItem(key, value);
+          }
+        } catch (err) {
+          // Keep in memory fallback silently
+        }
+      }
+
+      function safeClearStorage(key) {
+        memoryStore = null;
+        try {
+          if (typeof window !== 'undefined' && window.localStorage) {
+            window.localStorage.removeItem(key);
+          }
+        } catch (err) {
+          // Ignore
+        }
+      }
+
+      // ============================================================
+      // 2. GAME DATA & CONFIG
+      // ============================================================
+      const CROPS = {
+        moonberry:  { name: 'Moonberry',  seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🫐', readyEmoji: '🍇', growMs: 14000, value: 16 },
+        sunwheat:   { name: 'Sunwheat',   seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🌾', readyEmoji: '🌻', growMs: 22000, value: 26 },
+        lavender:   { name: 'Lavender',   seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🌷', readyEmoji: '🪻', growMs: 34000, value: 42 },
+        cloudberry: { name: 'Cloudberry', seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🌸', readyEmoji: '🍓', growMs: 46000, value: 60 },
+      };
+      const CROP_KEYS = Object.keys(CROPS);
+
+      const NODE_TYPES = {
+        seeds:  { label: 'Seed Cache',  emoji: '🌰', color: '#7F9A7F' },
+        water:  { label: 'Spring Dew',  emoji: '💧', color: '#82A8BE' },
+        tools:  { label: 'Tool Shed',   emoji: '🧰', color: '#C87A5B' },
+        deed:   { label: 'Land Deed',   emoji: '📜', color: '#E8B85C' },
+      };
+
+      const COLLECT_RADIUS_M = 28;
+      const RADAR_RANGE_M = 120;
+
+      function createDefaultState() {
+        const plots = [];
+        for (let i = 0; i < 12; i++) {
+          plots.push({
+            id: i,
+            unlocked: i < 6,
+            unlockCost: 40 + (i - 6) * 25,
+            crop: null,
+            plantedAt: null,
+            watered: false,
+          });
+        }
+
+        return {
+          coins: 40,
+          level: 1,
+          xp: 0,
+          water: 8,
+          maxWater: 10,
+          canLevel: 1,
+          hoeLevel: 1,
+          deeds: 0,
+          selectedSeed: 'moonberry',
+          seeds: {
+            moonberry: 4,
+            sunwheat: 2,
+            lavender: 1,
+            cloudberry: 1,
+          },
+          plots,
+          soundOn: true,
+          walkSim: true,
+          // Local meter coordinates relative to anchor (for crisp radar)
+          playerOffset: { x: 0, y: 0 },
+          nodes: [],
+          // Missions
+          missionsDate: null,
+          missions: [],
+          // Stats
+          stats: {
+            harvested: 0,
+            foraged: 0,
+            walkedM: 0,
+          },
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = safeReadStorage(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            seeds: { ...def.seeds, ...(parsed.seeds || {}) },
+            stats: { ...def.stats, ...(parsed.stats || {}) },
+            playerOffset: parsed.playerOffset || { x: 0, y: 0 },
+            plots: Array.isArray(parsed.plots) && parsed.plots.length === 12 ? parsed.plots : def.plots,
+            nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
+          };
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          safeWriteStorage(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Safe fallback
+        }
+      }
+
+      let state = loadState();
+      let currentTab = 'farm';
+      let watchId = null;
+      let gpsAnchor = null;
+      let deferredInstallPrompt = null;
+      let audioCtx = null;
+
+      // ============================================================
+      // 3. SAFE DOM HELPERS, TOAST & COZY AUDIO
+      // ============================================================
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function showToast(msg, tone) {
+        const box = $('toast-container');
+        if (!box) return;
+        const colors = {
+          sage:  'bg-sage text-white border-sage-dark',
+          honey: 'bg-honey text-ink border-honey-dark',
+          terra: 'bg-terracotta text-white border-terra-dark',
+          sky:   'bg-skysoft text-white border-ink/10',
+        };
+        const el = document.createElement('div');
+        el.className = `toast-anim px-4 py-2 rounded-2xl border-2 text-xs font-extrabold shadow-cozy ${colors[tone] || colors.sage}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.transition = 'opacity 0.25s ease';
+          el.style.opacity = '0';
+          setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+        }, 2400);
+      }
+
+      function playChime(kind) {
+        if (!state.soundOn) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          const freqs = { tap: 440, plant: 523, water: 620, harvest: 740, forage: 660 };
+          const base = freqs[kind] || 480;
+          osc.frequency.setValueAtTime(base, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.18, audioCtx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.17);
+        } catch (err) {
+          // Ignore audio restrictions silently
+        }
+      }
+
+      // ============================================================
+      // 4. XP & DAILY MISSIONS
+      // ============================================================
+      function xpNeededForLevel(lvl) {
+        return 60 + (lvl - 1) * 40;
+      }
+
+      function addXp(amount) {
+        state.xp += amount;
+        let needed = xpNeededForLevel(state.level);
+        while (state.xp >= needed) {
+          state.xp -= needed;
+          state.level += 1;
+          state.coins += 20;
+          showToast(`🎉 Level Up! Now Lv. ${state.level} (+20🪙)`, 'honey');
+          needed = xpNeededForLevel(state.level);
+        }
+      }
+
+      function getLocalDateKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function generateDailyMissions() {
+        const pool = [
+          { type: 'plant',   title: 'Green Thumb',    desc: 'Plant {t} seeds in your plot',     min: 2, max: 4, emoji: '🌱', reward: { coins: 25, seed: 'sunwheat', qty: 2 } },
+          { type: 'water',   title: 'Morning Dew',    desc: 'Water {t} growing crops',          min: 2, max: 4, emoji: '💧', reward: { coins: 20, seed: 'moonberry', qty: 3 } },
+          { type: 'harvest', title: 'Cozy Harvest',   desc: 'Harvest {t} ripe crops',           min: 2, max: 3, emoji: '🌻', reward: { coins: 35, seed: 'lavender', qty: 1 } },
+          { type: 'forage',  title: 'Trail Forager',  desc: 'Collect {t} GPS map spots',        min: 1, max: 3, emoji: '🧭', reward: { coins: 30, seed: 'cloudberry', qty: 1 } },
+          { type: 'walk',    title: 'Scenic Stroll',  desc: 'Walk {t}m exploring',              min: 50, max: 125, step: 25, emoji: '👟', reward: { coins: 25, seed: 'sunwheat', qty: 2 } },
+          { type: 'coins',   title: 'Market Day',     desc: 'Earn {t} coins from farming',      min: 25, max: 60, step: 5, emoji: '🪙', reward: { coins: 30, deed: 1 } },
+        ];
+        const picked = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+        return picked.map((tpl, idx) => {
+          let target = tpl.min;
+          if (tpl.max > tpl.min) {
+            if (tpl.step) {
+              const steps = Math.floor((tpl.max - tpl.min) / tpl.step) + 1;
+              target = tpl.min + Math.floor(Math.random() * steps) * tpl.step;
+            } else {
+              target = tpl.min + Math.floor(Math.random() * (tpl.max - tpl.min + 1));
+            }
+          }
+          return {
+            id: `m_${Date.now()}_${idx}`,
+            type: tpl.type,
+            title: tpl.title,
+            desc: tpl.desc.replace('{t}', target),
+            emoji: tpl.emoji,
+            target,
+            progress: 0,
+            claimed: false,
+            reward: tpl.reward,
+          };
+        });
+      }
+
+      function ensureDailyMissions() {
+        const today = getLocalDateKey();
+        if (state.missionsDate !== today || !Array.isArray(state.missions) || state.missions.length !== 3) {
+          state.missionsDate = today;
+          state.missions = generateDailyMissions();
+          saveState();
+        }
+      }
+
+      function trackMission(type, amount) {
+        ensureDailyMissions();
+        let changed = false;
+        let justCompleted = false;
+        state.missions.forEach((m) => {
+          if (m.type === type && !m.claimed && m.progress < m.target) {
+            m.progress = Math.min(m.target, m.progress + amount);
+            changed = true;
+            if (m.progress >= m.target) justCompleted = true;
+          }
+        });
+        if (changed) {
+          if (justCompleted) {
+            showToast('📋 Mission complete! Check Missions tab.', 'honey');
+            playChime('forage');
+          }
+          saveState();
+          renderMissions();
+        }
+      }
+
+      function claimMission(id) {
+        const m = state.missions.find((x) => x.id === id);
+        if (!m || m.claimed || m.progress < m.target) return;
+        m.claimed = true;
+        const bonusCoins = m.reward.coins || 0;
+        state.coins += bonusCoins;
+        let rewardText = `+${bonusCoins}🪙`;
+        if (m.reward.seed && CROPS[m.reward.seed]) {
+          state.seeds[m.reward.seed] = (state.seeds[m.reward.seed] || 0) + (m.reward.qty || 1);
+          rewardText += ` & ${m.reward.qty}× ${CROPS[m.reward.seed].name}`;
+        }
+        if (m.reward.deed) {
+          state.deeds += m.reward.deed;
+          rewardText += ` & ${m.reward.deed}× Land Deed`;
+        }
+        addXp(25);
+        playChime('harvest');
+        showToast(`🎁 Claimed ${rewardText}!`, 'honey');
+        saveState();
+        renderAll();
+      }
+
+      function updateMissionCountdown() {
+        const el = $('mission-countdown');
+        if (!el) return;
+        const now = new Date();
+        const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+        const diff = Math.max(0, tomorrow.getTime() - now.getTime());
+        const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+        const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+        const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+        el.textContent = `${h}:${m}:${s}`;
+      }
+
+      // ============================================================
+      // 5. EXPLORE NODES & RADAR
+      // ============================================================
+      function spawnNodes() {
+        const types = ['seeds', 'seeds', 'water', 'tools', 'deed'];
+        state.nodes = types.map((type, idx) => {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 34 + Math.random() * (RADAR_RANGE_M - 48);
+          return {
+            id: `n_${Date.now()}_${idx}`,
+            type,
+            x: state.playerOffset.x + Math.cos(angle) * dist,
+            y: state.playerOffset.y + Math.sin(angle) * dist,
+            collected: false,
+          };
+        });
+        saveState();
+      }
+
+      function ensureNodes() {
+        if (!Array.isArray(state.nodes) || state.nodes.filter((n) => !n.collected).length === 0) {
+          spawnNodes();
+        }
+      }
+
+      function distToNode(node) {
+        const dx = node.x - state.playerOffset.x;
+        const dy = node.y - state.playerOffset.y;
+        return Math.sqrt(dx * dx + dy * dy);
+      }
+
+      function collectNode(nodeId) {
+        const node = state.nodes.find((n) => n.id === nodeId);
+        if (!node || node.collected) return;
+        const d = distToNode(node);
+        if (d > COLLECT_RADIUS_M) {
+          showToast(`Walk closer (${Math.round(d)}m away, need ${COLLECT_RADIUS_M}m)`, 'terra');
+          return;
+        }
+        node.collected = true;
+        state.stats.foraged += 1;
+        addXp(18);
+        playChime('forage');
+        trackMission('forage', 1);
+
+        if (node.type === 'seeds') {
+          const pick = CROP_KEYS[Math.floor(Math.random() * CROP_KEYS.length)];
+          const qty = 2 + Math.floor(Math.random() * 2);
+          state.seeds[pick] = (state.seeds[pick] || 0) + qty;
+          showToast(`🌰 Found ${qty}× ${CROPS[pick].name} seeds!`, 'sage');
+        } else if (node.type === 'water') {
+          state.water = state.maxWater;
+          const bonusCoins = 10 + Math.floor(Math.random() * 10);
+          state.coins += bonusCoins;
+          trackMission('coins', bonusCoins);
+          showToast(`💧 Spring Dew refilled your can (+${bonusCoins}🪙)!`, 'sky');
+        } else if (node.type === 'deed') {
+          state.deeds += 1;
+          showToast('📜 Found a Land Deed! Unlock a plot on your farm.', 'honey');
+        } else if (node.type === 'tools') {
+          if (Math.random() > 0.5) {
+            state.canLevel += 1;
+            state.maxWater += 3;
+            state.water = state.maxWater;
+            showToast(`💧 Upgraded Watering Can (Max ${state.maxWater})!`, 'sky');
+          } else {
+            state.hoeLevel += 1;
+            showToast(`⛏️ Upgraded Copper Hoe (+${(state.hoeLevel - 1) * 15}% coins)!`, 'terra');
+          }
+        }
+
+        // Auto-respawn if all nodes collected
+        if (state.nodes.filter((n) => !n.collected).length === 0) {
+          spawnNodes();
+          showToast('✨ Fresh forage spots appeared nearby!', 'sage');
+        }
+
+        saveState();
+        renderAll();
+      }
+
+      function movePlayerBy(dx, dy) {
+        state.playerOffset.x += dx;
+        state.playerOffset.y += dy;
+        const moved = Math.round(Math.sqrt(dx * dx + dy * dy));
+        if (moved > 0) {
+          state.stats.walkedM += moved;
+          trackMission('walk', moved);
+        }
+        saveState();
+        renderExplore();
+      }
+
+      function startRealGPS() {
+        const dot = $('gps-dot');
+        const txt = $('gps-status-text');
+        const coordsTxt = $('gps-coords-text');
+        if (!navigator.geolocation) {
+          showToast('GPS not supported on this device/browser.', 'terra');
+          return;
+        }
+        if (watchId !== null) {
+          try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+        }
+        state.walkSim = false;
+        updateWalkSimButton();
+        if (txt) txt.textContent = 'Searching for GPS…';
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-honey shrink-0';
+
+        try {
+          watchId = navigator.geolocation.watchPosition(
+            (pos) => {
+              const lat = pos.coords.latitude;
+              const lng = pos.coords.longitude;
+              if (!gpsAnchor) {
+                gpsAnchor = { lat, lng };
+              }
+              const metersPerLat = 111320;
+              const metersPerLng = 111320 * Math.cos((gpsAnchor.lat * Math.PI) / 180);
+              const nx = (lng - gpsAnchor.lng) * metersPerLng;
+              const ny = (gpsAnchor.lat - lat) * metersPerLat;
+              const dx = nx - state.playerOffset.x;
+              const dy = ny - state.playerOffset.y;
+              const moved = Math.sqrt(dx * dx + dy * dy);
+              state.playerOffset = { x: nx, y: ny };
+              if (moved >= 2 && moved < 250) {
+                state.stats.walkedM += Math.round(moved);
+                trackMission('walk', Math.round(moved));
+              }
+              if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-sage shrink-0';
+              if (txt) txt.textContent = 'Live GPS Connected';
+              if (coordsTxt) coordsTxt.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+              renderExplore();
+            },
+            () => {
+              if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-terracotta shrink-0';
+              if (txt) txt.textContent = 'GPS unavailable — Walk Mode ON';
+              state.walkSim = true;
+              updateWalkSimButton();
+              showToast('GPS unavailable. Tap to Walk mode turned ON.', 'terra');
+            },
+            { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+          );
+        } catch (err) {
+          state.walkSim = true;
+          updateWalkSimButton();
+        }
+      }
+
+      function updateWalkSimButton() {
+        const btn = $('walk-sim-toggle');
+        const ctrl = $('walk-sim-controls');
+        if (btn) {
+          if (state.walkSim) {
+            btn.textContent = 'Walk Mode: ON';
+            btn.className = 'cozy-press shrink-0 px-3 py-1.5 rounded-2xl text-xs font-extrabold border-2 transition-all bg-terracotta text-white border-terra-dark shadow-cozy-sm';
+          } else {
+            btn.textContent = 'Walk Mode: OFF';
+            btn.className = 'cozy-press shrink-0 px-3 py-1.5 rounded-2xl text-xs font-extrabold border-2 transition-all bg-parchment text-ink-soft border-sand shadow-cozy-sm';
+          }
+        }
+        if (ctrl) {
+          ctrl.classList.toggle('opacity-50', !state.walkSim);
+        }
+      }
+
+      function drawRadar() {
+        const canvas = $('radar-canvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const size = Math.max(180, Math.floor(rect.width || 280));
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.floor(size * dpr) || canvas.height !== Math.floor(size * dpr)) {
+          canvas.width = Math.floor(size * dpr);
+          canvas.height = Math.floor(size * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const cx = size / 2;
+        const cy = size / 2;
+        const maxR = size / 2 - 6;
+
+        // Background
+        ctx.clearRect(0, 0, size, size);
+        ctx.fillStyle = '#E2ECE0';
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR + 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Range rings
+        ctx.strokeStyle = 'rgba(95, 122, 95, 0.25)';
+        ctx.lineWidth = 1.5;
+        [0.33, 0.66, 1].forEach((frac) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, maxR * frac, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Crosshairs
+        ctx.strokeStyle = 'rgba(95, 122, 95, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(cx, 8); ctx.lineTo(cx, size - 8);
+        ctx.moveTo(8, cy); ctx.lineTo(size - 8, cy);
+        ctx.stroke();
+
+        // Collect radius ring
+        const collectR = (COLLECT_RADIUS_M / RADAR_RANGE_M) * maxR;
+        ctx.fillStyle = 'rgba(127, 154, 127, 0.18)';
+        ctx.strokeStyle = 'rgba(95, 122, 95, 0.45)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, collectR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw Nodes
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        state.nodes.filter((n) => !n.collected).forEach((node) => {
+          const dx = node.x - state.playerOffset.x;
+          const dy = node.y - state.playerOffset.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const scale = maxR / RADAR_RANGE_M;
+          let px = cx + dx * scale;
+          let py = cy + dy * scale;
+          if (dist > RADAR_RANGE_M) {
+            const ang = Math.atan2(dy, dx);
+            px = cx + Math.cos(ang) * (maxR - 12);
+            py = cy + Math.sin(ang) * (maxR - 12);
+          }
+
+          const meta = NODE_TYPES[node.type] || NODE_TYPES.seeds;
+          const inRange = dist <= COLLECT_RADIUS_M;
+
+          ctx.fillStyle = inRange ? '#E8B85C' : '#FFFFFF';
+          ctx.strokeStyle = meta.color;
+          ctx.lineWidth = inRange ? 3 : 2;
+          ctx.beginPath();
+          ctx.arc(px, py, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = '15px sans-serif';
+          ctx.fillText(meta.emoji, px, py + 1);
+        });
+
+        // Draw Player at center
+        ctx.fillStyle = '#C87A5B';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 6. FARM LOGIC
+      // ============================================================
+      function handlePlotTap(plotId) {
+        const plot = state.plots.find((p) => p.id === plotId);
+        if (!plot) return;
+
+        // Locked plot -> unlock with deed or coins
+        if (!plot.unlocked) {
+          if (state.deeds > 0) {
+            state.deeds -= 1;
+            plot.unlocked = true;
+            playChime('harvest');
+            showToast('📜 Used a Land Deed! New plot unlocked.', 'sage');
+            saveState();
+            renderAll();
+          } else if (state.coins >= plot.unlockCost) {
+            state.coins -= plot.unlockCost;
+            plot.unlocked = true;
+            playChime('harvest');
+            showToast(`🪙 Unlocked plot for ${plot.unlockCost} coins!`, 'honey');
+            saveState();
+            renderAll();
+          } else {
+            showToast(`Need ${plot.unlockCost}🪙 or 1 Land Deed to unlock.`, 'terra');
+          }
+          return;
+        }
+
+        // Empty plot -> plant selected seed
+        if (!plot.crop) {
+          const seedKey = state.selectedSeed;
+          if (!CROPS[seedKey] || (state.seeds[seedKey] || 0) <= 0) {
+            showToast(`No ${CROPS[seedKey]?.name || 'selected'} seeds left! Explore to find more.`, 'terra');
+            return;
+          }
+          state.seeds[seedKey] -= 1;
+          plot.crop = seedKey;
+          plot.plantedAt = Date.now();
+          plot.watered = false;
+          playChime('plant');
+          showToast(`Planted ${CROPS[seedKey].name}!`, 'sage');
+          trackMission('plant', 1);
+          saveState();
+          renderAll();
+          return;
+        }
+
+        const crop = CROPS[plot.crop];
+        const elapsed = Date.now() - plot.plantedAt;
+        const needed = plot.watered ? crop.growMs * 0.6 : crop.growMs;
+
+        // Ready -> Harvest
+        if (elapsed >= needed) {
+          const bonusMult = 1 + (state.hoeLevel - 1) * 0.15;
+          const earned = Math.round(crop.value * bonusMult);
+          state.coins += earned;
+          state.stats.harvested += 1;
+          plot.crop = null;
+          plot.plantedAt = null;
+          plot.watered = false;
+          addXp(15);
+          playChime('harvest');
+          showToast(`Harvested ${crop.readyEmoji} ${crop.name}! +${earned}🪙`, 'honey');
+          trackMission('harvest', 1);
+          trackMission('coins', earned);
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // Growing -> Water it if dry
+        if (!plot.watered) {
+          if (state.water <= 0) {
+            showToast('Watering can is empty! Tap Refill above.', 'sky');
+            return;
+          }
+          state.water -= 1;
+          plot.watered = true;
+          playChime('water');
+          showToast('💧 Watered! Growing 40% faster.', 'sky');
+          trackMission('water', 1);
+          saveState();
+          renderAll();
+        } else {
+          const leftSec = Math.ceil((needed - elapsed) / 1000);
+          showToast(`${crop.name} is growing (${leftSec}s left).`, 'sage');
+        }
+      }
+
+      // ============================================================
+      // 7. RENDERERS
+      // ============================================================
+      function renderHeader() {
+        if ($('hdr-coins')) $('hdr-coins').textContent = state.coins;
+        if ($('hdr-water')) $('hdr-water').textContent = `${state.water}/${state.maxWater}`;
+        if ($('hdr-level')) $('hdr-level').textContent = `Lv. ${state.level}`;
+        if ($('hdr-xp-bar')) {
+          const pct = Math.min(100, Math.round((state.xp / xpNeededForLevel(state.level)) * 100));
+          $('hdr-xp-bar').style.width = `${pct}%`;
+        }
+      }
+
+      function renderSeedBar() {
+        const bar = $('seed-bar');
+        if (!bar) return;
+        const activeCrop = CROPS[state.selectedSeed] || CROPS.moonberry;
+        if ($('active-seed-label')) $('active-seed-label').textContent = `Selected: ${activeCrop.name}`;
+
+        bar.innerHTML = CROP_KEYS.map((key) => {
+          const c = CROPS[key];
+          const qty = state.seeds[key] || 0;
+          const active = state.selectedSeed === key;
+          return `
+            <button type="button" data-seed="${key}"
+              class="seed-pick-btn cozy-press shrink-0 px-3 py-2 rounded-2xl border-2 flex items-center gap-1.5 text-xs font-extrabold transition-all ${active ? 'bg-sage text-white border-sage-dark shadow-cozy-sm' : 'bg-white/90 text-ink border-parchment'}">
+              <span>${c.readyEmoji}</span>
+              <span>${c.name}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] ${active ? 'bg-white/25 text-white' : 'bg-parchment text-ink-soft'}">${qty}</span>
+            </button>
+          `;
+        }).join('');
+
+        bar.querySelectorAll('.seed-pick-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedSeed = btn.dataset.seed;
+            playChime('tap');
+            saveState();
+            renderSeedBar();
+          });
+        });
+      }
+
+      function renderFarmGrid() {
+        const grid = $('farm-grid');
+        if (!grid) return;
+        const now = Date.now();
+
+        grid.innerHTML = state.plots.map((plot) => {
+          if (!plot.unlocked) {
+            const label = state.deeds > 0 ? '📜 Deed' : `🪙 ${plot.unlockCost}`;
+            return `
+              <button type="button" data-plot="${plot.id}"
+                class="plot-btn cozy-press aspect-square rounded-2xl border-2 border-dashed border-sage/40 bg-parchment/50 flex flex-col items-center justify-center gap-1 text-ink-soft">
+                <span class="text-xl opacity-70">🔒</span>
+                <span class="text-[10px] font-extrabold">${label}</span>
+              </button>
+            `;
+          }
+
+          if (!plot.crop) {
+            return `
+              <button type="button" data-plot="${plot.id}"
+                class="plot-btn cozy-press aspect-square rounded-2xl border-2 border-soil/40 bg-soil/20 hover:bg-soil/30 flex flex-col items-center justify-center gap-1">
+                <span class="text-lg opacity-50">➕</span>
+                <span class="text-[10px] font-bold text-ink-soft">Plant</span>
+              </button>
+            `;
+          }
+
+          const crop = CROPS[plot.crop] || CROPS.moonberry;
+          const needed = plot.watered ? crop.growMs * 0.6 : crop.growMs;
+          const elapsed = now - plot.plantedAt;
+          const pct = Math.min(100, Math.round((elapsed / needed) * 100));
+          const ready = elapsed >= needed;
+          const leftSec = Math.max(0, Math.ceil((needed - elapsed) / 1000));
+          let stageEmoji = crop.seedEmoji;
+          if (ready) stageEmoji = crop.readyEmoji;
+          else if (pct >= 66) stageEmoji = crop.growingEmoji;
+          else if (pct >= 33) stageEmoji = crop.sproutEmoji;
+
+          return `
+            <button type="button" data-plot="${plot.id}"
+              class="plot-btn cozy-press relative aspect-square rounded-2xl border-2 flex flex-col items-center justify-center gap-1 overflow-hidden ${ready ? 'bg-honey/25 border-honey shadow-cozy-sm' : plot.watered ? 'bg-soil-wet/25 border-soil-wet/60' : 'bg-soil/25 border-soil/50'}">
+              ${plot.watered && !ready ? '<span class="absolute top-1 right-1.5 text-[10px]">💧</span>' : ''}
+              <span class="text-2xl ${ready ? 'animate-float' : ''}">${stageEmoji}</span>
+              <span class="text-[10px] font-extrabold ${ready ? 'text-honey-dark' : 'text-ink-soft'}">${ready ? 'Harvest!' : `${leftSec}s`}</span>
+              ${!ready ? `<div class="w-4/5 h-1.5 bg-white/70 rounded-full overflow-hidden"><div class="h-full bg-sage rounded-full" style="width:${pct}%"></div></div>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.plot-btn').forEach((btn) => {
+          btn.addEventListener('click', () => handlePlotTap(Number(btn.dataset.plot)));
+        });
+      }
+
+      function renderExplore() {
+        ensureNodes();
+        updateWalkSimButton();
+        drawRadar();
+
+        const list = $('nodes-list');
+        const dot = $('explore-dot');
+        if (!list) return;
+
+        const active = state.nodes
+          .filter((n) => !n.collected)
+          .map((n) => ({ ...n, dist: distToNode(n) }))
+          .sort((a, b) => a.dist - b.dist);
+
+        const anyReady = active.some((n) => n.dist <= COLLECT_RADIUS_M);
+        if (dot) dot.classList.toggle('hidden', !anyReady);
+
+        list.innerHTML = active.map((node) => {
+          const meta = NODE_TYPES[node.type] || NODE_TYPES.seeds;
+          const inRange = node.dist <= COLLECT_RADIUS_M;
+          return `
+            <div class="bg-white/85 rounded-2xl p-3 border-2 ${inRange ? 'border-honey shadow-cozy-sm' : 'border-parchment'} flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-sage-light flex items-center justify-center text-xl shrink-0">${meta.emoji}</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-ink truncate">${meta.label}</div>
+                  <div class="text-[11px] font-bold ${inRange ? 'text-sage-dark' : 'text-ink-soft'}">${Math.round(node.dist)}m away</div>
+                </div>
+              </div>
+              <button type="button" data-collect="${node.id}"
+                class="collect-btn cozy-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold ${inRange ? 'bg-honey text-ink shadow-cozy-sm' : 'bg-parchment text-ink-soft'}">
+                ${inRange ? 'Collect!' : 'Closer'}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.collect-btn').forEach((btn) => {
+          btn.addEventListener('click', () => collectNode(btn.dataset.collect));
+        });
+      }
+
+      function renderMissions() {
+        ensureDailyMissions();
+        const list = $('missions-list');
+        const dot = $('missions-dot');
+        if (!list) return;
+
+        const readyCount = state.missions.filter((m) => !m.claimed && m.progress >= m.target).length;
+        if (dot) dot.classList.toggle('hidden', readyCount === 0);
+
+        list.innerHTML = state.missions.map((m) => {
+          const done = m.progress >= m.target;
+          const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+          const seedMeta = m.reward.seed ? CROPS[m.reward.seed] : null;
+          return `
+            <div class="bg-white/85 rounded-3xl p-3.5 border-2 ${m.claimed ? 'border-sage/30 opacity-75' : done ? 'border-honey shadow-cozy-sm' : 'border-parchment'} space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-2xl bg-sage-light border border-sage/30 flex items-center justify-center text-xl">${m.emoji}</div>
+                  <div>
+                    <div class="text-sm font-extrabold text-ink leading-tight">${m.title}</div>
+                    <div class="text-[11px] font-semibold text-ink-soft">${m.desc}</div>
+                  </div>
+                </div>
+                <span class="text-[11px] font-extrabold text-ink-soft bg-parchment px-2 py-0.5 rounded-full whitespace-nowrap">
+                  ${m.progress} / ${m.target}
+                </span>
+              </div>
+              <div class="w-full h-2 bg-parchment rounded-full overflow-hidden">
+                <div class="h-full ${done ? 'bg-honey' : 'bg-sage'} rounded-full transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between pt-0.5">
+                <span class="text-[11px] font-extrabold text-ink-soft bg-honey/20 px-2 py-0.5 rounded-full">
+                  +${m.reward.coins}🪙 ${seedMeta ? `+ ${m.reward.qty}× ${seedMeta.readyEmoji}` : ''}${m.reward.deed ? ` + ${m.reward.deed}× 📜` : ''}
+                </span>
+                ${m.claimed
+                  ? '<span class="text-[11px] font-extrabold text-sage-dark bg-sage-light px-2.5 py-1 rounded-xl">Claimed ✓</span>'
+                  : done
+                    ? `<button type="button" data-claim="${m.id}" class="claim-btn cozy-press px-3 py-1.5 rounded-xl bg-honey text-ink text-xs font-extrabold shadow-cozy-sm">Claim</button>`
+                    : '<span class="text-[11px] font-bold text-ink-soft/70">In progress</span>'
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.claim-btn').forEach((btn) => {
+          btn.addEventListener('click', () => claimMission(btn.dataset.claim));
+        });
+      }
+
+      function renderPouch() {
+        if ($('stat-deeds')) $('stat-deeds').textContent = state.deeds;
+        if ($('stat-can')) $('stat-can').textContent = `Lv. ${state.canLevel} (${state.maxWater} max)`;
+        if ($('stat-hoe')) $('stat-hoe').textContent = `Lv. ${state.hoeLevel} (+${(state.hoeLevel - 1) * 15}% coins)`;
+        if ($('stat-harvested')) $('stat-harvested').textContent = state.stats.harvested;
+        if ($('stat-walked')) $('stat-walked').textContent = state.stats.walkedM;
+        if ($('sound-icon')) $('sound-icon').textContent = state.soundOn ? '🔊' : '🔇';
+        if ($('sound-label')) $('sound-label').textContent = state.soundOn ? 'ON' : 'OFF';
+
+        const seedsEl = $('pouch-seeds-list');
+        if (seedsEl) {
+          seedsEl.innerHTML = CROP_KEYS.map((key) => {
+            const c = CROPS[key];
+            return `
+              <div class="bg-parchment/50 border border-sand rounded-2xl px-2.5 py-2 flex items-center justify-between text-xs">
+                <span class="font-bold text-ink">${c.readyEmoji} ${c.name}</span>
+                <span class="font-extrabold text-sage-dark">×${state.seeds[key] || 0}</span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderSeedBar();
+        renderFarmGrid();
+        renderExplore();
+        renderMissions();
+        renderPouch();
+      }
+
+      function switchTab(tab) {
+        currentTab = tab;
+        const tabs = ['farm', 'explore', 'missions', 'pouch'];
+        tabs.forEach((t) => {
+          const view = $(`view-${t}`);
+          const btn = $(`nav-${t}`);
+          if (view) view.classList.toggle('hidden', t !== tab);
+          if (btn) {
+            const activeColors = {
+              farm: 'bg-sage text-white shadow-cozy-sm',
+              explore: 'bg-terracotta text-white shadow-cozy-sm',
+              missions: 'bg-honey text-ink shadow-cozy-sm',
+              pouch: 'bg-ink text-cream shadow-cozy-sm',
+            };
+            btn.className = `nav-btn cozy-press relative flex flex-col items-center justify-center py-2 rounded-2xl font-extrabold text-[11px] transition-all ${t === tab ? activeColors[t] : 'text-ink-soft hover:bg-parchment/60'}`;
+          }
+        });
+        playChime('tap');
+        if (tab === 'explore') {
+          setTimeout(drawRadar, 20);
+        }
+      }
+
+      // ============================================================
+      // 8. SAFE PWA SETUP (No crashing blob Service Worker!)
+      // ============================================================
+      function setupSafePWA() {
+        try {
+          const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#7F9A7F"/><rect x="18" y="18" width="156" height="156" rx="34" fill="#FAF5EA"/><text x="96" y="122" font-size="88" text-anchor="middle">🌾</text></svg>`;
+          const iconUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg)}`;
+
+          const appleIcon = document.createElement('link');
+          appleIcon.rel = 'apple-touch-icon';
+          appleIcon.href = iconUrl;
+          document.head.appendChild(appleIcon);
+
+          const manifest = {
+            name: "Wayfarer's Plot",
+            short_name: "Wayfarer",
+            description: "Lo-fi cozy GPS-based farming game.",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#FAF5EA",
+            theme_color: "#7F9A7F",
+            icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }],
+          };
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = `data:application/manifest+json;charset=utf-8,${encodeURIComponent(JSON.stringify(manifest))}`;
+          document.head.appendChild(manifestLink);
+        } catch (err) {
+          // Safely ignore in restricted iframes
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          try {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+          } catch (err) {}
+        });
+      }
+
+      async function triggerInstall() {
+        if (deferredInstallPrompt) {
+          try {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+          } catch (err) {
+            showToast('Use browser menu → "Add to Home Screen"', 'sage');
+          }
+        } else {
+          switchTab('pouch');
+          showToast('See "Install on Your Phone" below!', 'sage');
+        }
+      }
+
+      // ============================================================
+      // 9. BOOTSTRAP ON DOMContentLoaded
+      // ============================================================
+      function bindEvents() {
+        // Navigation
+        ['farm', 'explore', 'missions', 'pouch'].forEach((tab) => {
+          const btn = $(`nav-${tab}`);
+          if (btn) btn.addEventListener('click', () => switchTab(tab));
+        });
+
+        // Header Install & Refill Water
+        if ($('hdr-install-btn')) $('hdr-install-btn').addEventListener('click', triggerInstall);
+        if ($('pouch-install-btn')) $('pouch-install-btn').addEventListener('click', triggerInstall);
+        if ($('refill-water-btn')) {
+          $('refill-water-btn').addEventListener('click', () => {
+            state.water = state.maxWater;
+            playChime('water');
+            showToast('⛲ Watering can refilled!', 'sky');
+            saveState();
+            renderHeader();
+          });
+        }
+
+        // Walk Sim toggle & controls
+        if ($('walk-sim-toggle')) {
+          $('walk-sim-toggle').addEventListener('click', () => {
+            state.walkSim = !state.walkSim;
+            playChime('tap');
+            saveState();
+            renderExplore();
+          });
+        }
+
+        if ($('gps-enable-btn')) $('gps-enable-btn').addEventListener('click', startRealGPS);
+        if ($('respawn-nodes-btn')) {
+          $('respawn-nodes-btn').addEventListener('click', () => {
+            spawnNodes();
+            playChime('forage');
+            showToast('🔄 Refreshed nearby forage spots!', 'sage');
+            renderExplore();
+          });
+        }
+
+        document.querySelectorAll('.sim-dir-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!state.walkSim) {
+              showToast('Turn Walk Mode ON to step with arrows.', 'terra');
+              return;
+            }
+            const step = 20;
+            const d = btn.dataset.dir;
+            if (d === 'N') movePlayerBy(0, -step);
+            if (d === 'S') movePlayerBy(0, step);
+            if (d === 'W') movePlayerBy(-step, 0);
+            if (d === 'E') movePlayerBy(step, 0);
+            playChime('tap');
+          });
+        });
+
+        // Tap anywhere on the radar to walk there in Walk Mode
+        const radar = $('radar-canvas');
+        if (radar) {
+          radar.addEventListener('click', (e) => {
+            if (!state.walkSim) {
+              showToast('Walk Mode is OFF — use real GPS or toggle it ON.', 'terra');
+              return;
+            }
+            const rect = radar.getBoundingClientRect();
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+            const maxR = Math.max(1, rect.width / 2 - 6);
+            const relX = (e.clientX - rect.left - cx) / maxR;
+            const relY = (e.clientY - rect.top - cy) / maxR;
+            movePlayerBy(relX * RADAR_RANGE_M, relY * RADAR_RANGE_M);
+            playChime('tap');
+          });
+        }
+
+        // Sound toggle
+        if ($('sound-toggle-btn')) {
+          $('sound-toggle-btn').addEventListener('click', () => {
+            state.soundOn = !state.soundOn;
+            saveState();
+            renderPouch();
+            playChime('tap');
+          });
+        }
+
+        // Safe inline reset save confirmation
+        if ($('reset-open-btn')) {
+          $('reset-open-btn').addEventListener('click', () => {
+            if ($('reset-confirm-box')) $('reset-confirm-box').classList.remove('hidden');
+          });
+        }
+        if ($('reset-cancel-btn')) {
+          $('reset-cancel-btn').addEventListener('click', () => {
+            if ($('reset-confirm-box')) $('reset-confirm-box').classList.add('hidden');
+          });
+        }
+        if ($('reset-confirm-btn')) {
+          $('reset-confirm-btn').addEventListener('click', () => {
+            safeClearStorage(STORAGE_KEY);
+            state = createDefaultState();
+            spawnNodes();
+            ensureDailyMissions();
+            if ($('reset-confirm-box')) $('reset-confirm-box').classList.add('hidden');
+            showToast('Fresh farm started!', 'sage');
+            renderAll();
+          });
+        }
+
+        // Redraw radar on window resize
+        window.addEventListener('resize', () => {
+          if (currentTab === 'explore') drawRadar();
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        try {
+          setupSafePWA();
+          ensureNodes();
+          ensureDailyMissions();
+          bindEvents();
+          renderAll();
+          updateMissionCountdown();
+
+          // Smooth 1-second loop for crop timers & midnight countdown
+          setInterval(() => {
+            if (currentTab === 'farm') renderFarmGrid();
+            updateMissionCountdown();
+          }, 1000);
+        } catch (err) {
+          console.error('Wayfarer init error:', err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

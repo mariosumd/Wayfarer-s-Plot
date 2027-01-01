@@ -47,6 +47,19 @@ test('level 50 grants the final soil booster and the sunflower replaces the old 
   assert.ok(WayfarerProgression.getUnlockedFertilizers(50).includes('evergreen_compost'));
 });
 
+test('seed drops stay at the player level except for rare crops one or two levels ahead', () => {
+  const { WayfarerProgression } = loadGameModules();
+  const rolls = (...values) => {
+    let index = 0;
+    return () => values[index++];
+  };
+
+  assert.equal(WayfarerProgression.pickSeedDrop(1, rolls(0.99, 0.99)), 'sunflower');
+  assert.equal(WayfarerProgression.pickSeedDrop(1, rolls(0.01, 0.99)), 'moonberry');
+  assert.equal(WayfarerProgression.pickSeedDrop(2, rolls(0.01, 0.99)), 'lavender');
+  assert.equal(WayfarerProgression.pickSeedDrop(50, rolls(0.01, 0.99)), 'sunflower');
+});
+
 test('finding a higher tier harvest tool equips it and resets its durability', () => {
   const { WayfarerProgression, WayfarerTools } = loadGameModules();
   const inventory = WayfarerTools.createInventory();

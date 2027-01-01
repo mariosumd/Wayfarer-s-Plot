@@ -212,6 +212,23 @@
     return Array.from(set);
   }
 
+  function pickSeedDrop(level, random) {
+    const choose = typeof random === 'function' ? random : Math.random;
+    const numericLevel = Number(level);
+    const currentLevel = Number.isFinite(numericLevel) ? Math.max(1, Math.floor(numericLevel)) : 1;
+    const unlocked = getUnlockedCrops(currentLevel);
+    const upcoming = [];
+    for (let nextLevel = currentLevel + 1; nextLevel <= Math.min(currentLevel + 2, MAX_CONFIGURED_LEVEL); nextLevel += 1) {
+      (LEVEL_CONFIG[nextLevel].unlocksCrops || []).forEach((crop) => upcoming.push(crop));
+    }
+
+    const rareFutureDrop = upcoming.length > 0 && choose() < 0.05;
+    const pool = rareFutureDrop ? upcoming : unlocked;
+    const fallback = pool.length > 0 ? pool : getUnlockedCrops(1);
+    const index = Math.min(fallback.length - 1, Math.floor(choose() * fallback.length));
+    return fallback[index] || 'sunflower';
+  }
+
   function getUnlockedTools(level) {
     const set = new Set();
     const maxLvl = Math.max(1, Number(level) || 1);
@@ -267,6 +284,7 @@
     getLevelConfig,
     getXpNeededForLevel,
     getUnlockedCrops,
+    pickSeedDrop,
     getUnlockedTools,
     getUnlockedFertilizers,
     canPlantCrop,

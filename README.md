@@ -22,7 +22,11 @@ The installed copy checks for and downloads updates only after the player taps *
 
 Use **Dark Mode** in Pouch → Settings & Updates to switch appearance; the preference is saved separately from the farm.
 
-Exploration is GPS-only in this build. The radar shows 15 forage spots across 250 meters, refreshes to 15 when fewer than 7 remain nearby, and allows collection within 50 meters. Tap a radar spot to see its type and distance. Walk Mode and manual spot refresh remain marked as test tools but are disabled; their code is gated by `TEST_TOOLS_ENABLED` in `wayfarer_s_plot.html`.
+Exploration is GPS-only in this build. The radar shows 15 forage spots across 250 meters, refreshes to 15 when fewer than 7 remain nearby, and allows collection within 50 meters. Seed drops favor crops unlocked at the player's level, with a 5% chance to find one unlocked in the next two levels. Tap a radar spot to see its type and distance. Walk Mode and manual spot refresh remain marked as test tools but are disabled; their code is gated by `TEST_TOOLS_ENABLED` in `wayfarer_s_plot.html`.
+
+New farms start with 3 of 12 plots open. The next 6 plots can be bought with coins. A Land Deed opens the final 3-plot expansion, and each of those plots still needs to be bought with coins.
+
+The Pouch lists unlocked seeds and soil boosters, plus locked items the player already owns.
 
 ## Publishing an update through GitHub Pages
 

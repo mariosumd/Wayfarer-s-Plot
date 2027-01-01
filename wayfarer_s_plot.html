@@ -333,7 +333,7 @@
           </div>
           <div class="farm-land-soil">
             <div id="farm-grid" class="grid grid-cols-3 gap-2.5">
-              <!-- Dynamically rendered 12 plots (6 unlocked, 6 locked) -->
+              <!-- Dynamically rendered 12 plots: 3 open, 6 coin-only, and 3 opened by a Land Deed -->
             </div>
           </div>
         </div>
@@ -342,7 +342,7 @@
         <div class="bg-parchment/60 border border-sand rounded-2xl p-3 flex items-center gap-2.5">
           <span class="text-lg">🧭</span>
           <p class="text-[11px] font-semibold text-ink-soft leading-snug">
-            Running low on seeds or want free land deeds? Head over to <strong class="text-ink">Explore</strong> and forage nearby nodes!
+            Land Deeds open a 3-plot expansion; each new plot still costs coins. Find them in <strong class="text-ink">Explore</strong>!
           </p>
         </div>
 
@@ -687,7 +687,7 @@
         cloudberry: { name: 'Cloudberry', seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🌸', readyEmoji: '🍓', growMs: 46000, value: 60 },
       };
       const FUTURE_CROPS = [
-        ['strawberry', 'Strawberry', '🍓'], ['bluebell', 'Bluebell', '🔔'],
+        ['strawberry', 'Strawberry', '🍓'], ['bluebell', 'Bluebell', '🪻'],
         ['chamomile', 'Chamomile', '🌼'], ['wildrose', 'Wild Rose', '🌹'],
         ['pumpkin', 'Pumpkin', '🎃'], ['starfruit', 'Starfruit', '⭐'],
         ['tulip', 'Tulip', '🌷'], ['honeydew', 'Honeydew', '🍈'],
@@ -724,17 +724,27 @@
       const NODE_POPULATION = 15;
       const NODE_REFRESH_THRESHOLD = 7;
       const NODE_TYPE_CYCLE = ['seeds', 'seeds', 'water', 'tools', 'deed'];
+      const PLOT_COUNT = 12;
+      const STARTING_OPEN_PLOTS = 3;
+      const DEED_EXPANSION_START = 9;
       const TEST_TOOLS_ENABLED = false;
       let directionHeading = null;
       let radarHitTargets = [];
 
+      function getPlotUnlockCost(plotId) {
+        if (plotId < STARTING_OPEN_PLOTS) return 0;
+        return plotId < DEED_EXPANSION_START
+          ? 40 + (plotId - STARTING_OPEN_PLOTS) * 25
+          : 190 + (plotId - DEED_EXPANSION_START) * 25;
+      }
+
       function createDefaultState() {
         const plots = [];
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < PLOT_COUNT; i++) {
           plots.push({
             id: i,
-            unlocked: i < 6,
-            unlockCost: 40 + (i - 6) * 25,
+            unlocked: i < STARTING_OPEN_PLOTS,
+            unlockCost: getPlotUnlockCost(i),
             crop: null,
             plantedAt: null,
             watered: false,
@@ -748,6 +758,7 @@
           water: 8,
           maxWater: 10,
           deeds: 0,
+          expansionUnlocked: false,
           toolInventory: window.WayfarerTools.createInventory(),
           fertilizers: { compost: 0 },
           selectedSeed: 'sunflower',
@@ -803,9 +814,10 @@
           const savedSeeds = { ...(parsed.seeds || {}) };
           if (savedSeeds.sunwheat && !savedSeeds.sunflower) savedSeeds.sunflower = savedSeeds.sunwheat;
           delete savedSeeds.sunwheat;
-          const plots = Array.isArray(parsed.plots) && parsed.plots.length === 12 ? parsed.plots : def.plots;
+          const plots = Array.isArray(parsed.plots) && parsed.plots.length === PLOT_COUNT ? parsed.plots : def.plots;
           plots.forEach((plot) => {
             if (plot.crop === 'sunwheat') plot.crop = 'sunflower';
+            plot.unlockCost = getPlotUnlockCost(plot.id);
           });
           if (progression) {
             progression.getUnlockedFertilizers(parsed.level || def.level).forEach((key) => {
@@ -818,6 +830,7 @@
             seeds: { ...def.seeds, ...savedSeeds },
             toolInventory,
             fertilizers,
+            expansionUnlocked: Boolean(parsed.expansionUnlocked) || plots.slice(DEED_EXPANSION_START).some((plot) => plot.unlocked),
             stats: { ...def.stats, ...(parsed.stats || {}) },
             walkSim: TEST_TOOLS_ENABLED && Boolean(parsed.walkSim),
             playerOffset: parsed.playerOffset || { x: 0, y: 0 },
@@ -1167,7 +1180,7 @@
         trackMission('forage', 1);
 
         if (node.type === 'seeds') {
-          const pick = CROP_KEYS[Math.floor(Math.random() * CROP_KEYS.length)];
+          const pick = window.WayfarerProgression.pickSeedDrop(state.level);
           const qty = 2 + Math.floor(Math.random() * 2);
           state.seeds[pick] = (state.seeds[pick] || 0) + qty;
           showToast(`🌰 Found ${qty}× ${CROPS[pick].name} seeds!`, 'sage');
@@ -1179,7 +1192,7 @@
           showToast(`💧 Spring Dew refilled your can (+${bonusCoins}🪙)!`, 'sky');
         } else if (node.type === 'deed') {
           state.deeds += 1;
-          showToast('📜 Found a Land Deed! Unlock a plot on your farm.', 'honey');
+          showToast('📜 Found a Land Deed! Open three more plots; each will still cost coins.', 'honey');
         } else if (node.type === 'tools') {
           const drop = window.WayfarerTools.findTool(state.toolInventory, state.level);
           const tool = drop && window.WayfarerProgression.TOOLS[drop.id];
@@ -1511,13 +1524,17 @@
         const plot = state.plots.find((p) => p.id === plotId);
         if (!plot) return;
 
-        // Locked plot -> unlock with deed or coins
+        // Locked plot -> buy with coins; a Land Deed first opens the final 3-plot expansion.
         if (!plot.unlocked) {
-          if (state.deeds > 0) {
+          if (plot.id >= DEED_EXPANSION_START && !state.expansionUnlocked) {
+            if (state.deeds <= 0) {
+              showToast('Need 1 Land Deed to open 3 more plots. Each new plot still costs coins.', 'terra');
+              return;
+            }
             state.deeds -= 1;
-            plot.unlocked = true;
+            state.expansionUnlocked = true;
             playChime('harvest');
-            showToast('📜 Used a Land Deed! New plot unlocked.', 'sage');
+            showToast('📜 Land expansion opened! Buy each of the 3 new plots with coins.', 'sage');
             saveState();
             renderAll();
           } else if (state.coins >= plot.unlockCost) {
@@ -1528,7 +1545,7 @@
             saveState();
             renderAll();
           } else {
-            showToast(`Need ${plot.unlockCost}🪙 or 1 Land Deed to unlock.`, 'terra');
+            showToast(`Need ${plot.unlockCost}🪙 to buy this plot.`, 'terra');
           }
           return;
         }
@@ -1680,7 +1697,10 @@
 
         grid.innerHTML = state.plots.map((plot) => {
           if (!plot.unlocked) {
-            const label = state.deeds > 0 ? '📜 Deed' : `🪙 ${plot.unlockCost}`;
+            const needsDeed = plot.id >= DEED_EXPANSION_START && !state.expansionUnlocked;
+            const label = needsDeed
+              ? state.deeds > 0 ? '📜 Expand' : '🔒 Expansion'
+              : `🪙 ${plot.unlockCost}`;
             return `
               <button type="button" data-plot="${plot.id}"
                 class="plot-btn cozy-press aspect-square rounded-2xl border-2 border-dashed border-sage/40 bg-parchment/50 flex flex-col items-center justify-center gap-1 text-ink-soft">
@@ -1864,7 +1884,13 @@
 
         const seedsEl = $('pouch-seeds-list');
         if (seedsEl) {
-          seedsEl.innerHTML = CROP_KEYS.map((key) => {
+          const unlockedCrops = window.WayfarerProgression
+            ? window.WayfarerProgression.getUnlockedCrops(state.level)
+            : CROP_KEYS;
+          const visibleCrops = CROP_KEYS.filter((key) => {
+            return unlockedCrops.includes(key) || (state.seeds[key] || 0) > 0;
+          });
+          seedsEl.innerHTML = visibleCrops.map((key) => {
             const c = CROPS[key];
             return `
               <div class="bg-parchment/50 border border-sand rounded-2xl px-2.5 py-2 flex items-center justify-between text-xs">
@@ -1879,7 +1905,12 @@
         if (fertilizersEl) {
           const progression = window.WayfarerProgression;
           const unlocked = progression ? progression.getUnlockedFertilizers(state.level) : [];
-          fertilizersEl.innerHTML = unlocked.map((key) => {
+          const visibleFertilizers = progression
+            ? Object.keys(progression.FERTILIZERS).filter((key) => {
+              return unlocked.includes(key) || (state.fertilizers[key] || 0) > 0;
+            })
+            : [];
+          fertilizersEl.innerHTML = visibleFertilizers.map((key) => {
             const fertilizer = progression.FERTILIZERS[key];
             if (!fertilizer) return '';
             return `

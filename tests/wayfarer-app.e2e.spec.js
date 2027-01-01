@@ -8,6 +8,8 @@ test('opens the farm and plants the seed selected above the plots', async ({ pag
   const seedButtons = page.locator('#seed-bar [data-seed]');
   await expect(seedButtons).toHaveCount(1);
   await expect(seedButtons.first()).toHaveAttribute('data-seed', 'sunflower');
+  await expect(page.locator('#farm-grid .farm-bed-empty')).toHaveCount(3);
+  await expect(page.locator('#farm-grid [data-plot="3"]')).toContainText('40');
 
   await page.locator('#farm-grid [data-plot="0"]').click();
   await expect(page.locator('#active-seed-label')).toContainText('Sunflower');
@@ -124,6 +126,34 @@ test('replenishes the radar to 15 spots when fewer than 7 remain', async ({ page
   await expect(page.locator('#nodes-list [data-collect]')).toHaveCount(15);
 });
 
+test('a Land Deed opens three coin-priced plots without making them free', async ({ page }) => {
+  await page.goto('/wayfarer_s_plot.html');
+  await page.evaluate(() => {
+    localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({ level: 1, coins: 1000, deeds: 1 }));
+  });
+  await page.reload();
+
+  await page.locator('#farm-grid [data-plot="3"]').click();
+  let savedFarm = await page.evaluate(() => JSON.parse(localStorage.getItem('wayfarers_plot_save_v2')));
+  expect(savedFarm.coins).toBe(960);
+  expect(savedFarm.deeds).toBe(1);
+
+  await page.locator('#farm-grid [data-plot="9"]').click();
+  savedFarm = await page.evaluate(() => JSON.parse(localStorage.getItem('wayfarers_plot_save_v2')));
+  expect(savedFarm.expansionUnlocked).toBe(true);
+  expect(savedFarm.plots[9].unlocked).toBe(false);
+  expect(savedFarm.deeds).toBe(0);
+  expect(savedFarm.coins).toBe(960);
+
+  await page.locator('#farm-grid [data-plot="9"]').click();
+  await page.locator('#farm-grid [data-plot="10"]').click();
+  savedFarm = await page.evaluate(() => JSON.parse(localStorage.getItem('wayfarers_plot_save_v2')));
+  expect(savedFarm.plots[9].unlocked).toBe(true);
+  expect(savedFarm.plots[10].unlocked).toBe(true);
+  expect(savedFarm.plots[11].unlocked).toBe(false);
+  expect(savedFarm.coins).toBe(555);
+});
+
 test('shows the level 50 soil booster in the pouch', async ({ page }) => {
   await page.goto('/wayfarer_s_plot.html');
   await page.evaluate(() => {
@@ -134,4 +164,25 @@ test('shows the level 50 soil booster in the pouch', async ({ page }) => {
   await page.locator('#nav-pouch').click();
 
   await expect(page.getByText('Evergreen Compost')).toBeVisible();
+});
+
+test('hides locked pouch items until the player owns them', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({
+      level: 1,
+      seeds: { sunflower: 4, strawberry: 2 },
+      fertilizers: { moon_dust: 1 },
+    }));
+  });
+  await page.goto('/wayfarer_s_plot.html');
+  await page.locator('#nav-pouch').click();
+
+  const seeds = page.locator('#pouch-seeds-list');
+  await expect(seeds.getByText('Sunflower')).toBeVisible();
+  await expect(seeds.getByText('Strawberry')).toBeVisible();
+  await expect(seeds.getByText('Moonberry')).toHaveCount(0);
+
+  const fertilizers = page.locator('#pouch-fertilizers-list');
+  await expect(fertilizers.getByText('Moon Dust')).toBeVisible();
+  await expect(fertilizers.getByText('Dew Drops')).toHaveCount(0);
 });

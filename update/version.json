@@ -1,6 +1,6 @@
 {
-  "version": "0.1.5",
-  "releaseNotes": "Expands the radar to 15 spots, adds 50m pickups, and refreshes the map as you walk.",
+  "version": "0.1.7",
+  "releaseNotes": "Adds level-aware seeds, deed-opened plots, and a cleaner Pouch inventory.",
   "assets": [
     "./wayfarer_s_plot.html",
     "./game/wayfarer_s_plot_progression.js",

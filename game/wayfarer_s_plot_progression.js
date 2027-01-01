@@ -31,6 +31,12 @@
       coinBonus: 0.3,
       desc: 'Adds a harvest bonus while it has durability.',
     },
+    steel_hoe: { id: 'steel_hoe', name: 'Steel Hoe', emoji: '⚒️', tier: 3, role: 'planting', desc: 'A sturdy upgrade for richer beds.' },
+    silver_spade: { id: 'silver_spade', name: 'Silver Spade', emoji: '🥄', tier: 4, role: 'planting', desc: 'Turns deep, stubborn soil with ease.' },
+    gold_tiller: { id: 'gold_tiller', name: 'Gold Tiller', emoji: '✨', tier: 5, role: 'planting', desc: 'A finely balanced tool for prized crops.' },
+    crystal_hoe: { id: 'crystal_hoe', name: 'Crystal Hoe', emoji: '💎', tier: 6, role: 'planting', desc: 'A bright, powerful tool for rare seeds.' },
+    star_sickle: { id: 'star_sickle', name: 'Star Sickle', emoji: '🌠', tier: 4, role: 'harvesting', coinBonus: 0.45, desc: 'Adds a larger harvest bonus while durable.' },
+    moon_scythe: { id: 'moon_scythe', name: 'Moon Scythe', emoji: '🌙', tier: 5, role: 'harvesting', coinBonus: 0.6, desc: 'A rare scythe with a generous harvest bonus.' },
   };
 
   const FERTILIZERS = {
@@ -42,20 +48,25 @@
       valueMultiplier: 1.15,
       desc: 'Trims growth time by 25% and boosts value.',
     },
+    dew_drops: { id: 'dew_drops', name: 'Dew Drops', emoji: '💧', growMultiplier: 0.7, valueMultiplier: 1.1, desc: 'A little morning magic for the garden.' },
+    rich_mulch: { id: 'rich_mulch', name: 'Rich Mulch', emoji: '🍂', growMultiplier: 0.8, valueMultiplier: 1.2, desc: 'Feeds the soil and improves crop value.' },
+    moon_dust: { id: 'moon_dust', name: 'Moon Dust', emoji: '🌙', growMultiplier: 0.65, valueMultiplier: 1.25, desc: 'A rare blend for luminous crops.' },
+    starlight_feed: { id: 'starlight_feed', name: 'Starlight Feed', emoji: '🌟', growMultiplier: 0.6, valueMultiplier: 1.3, desc: 'A legendary boost for the finest harvests.' },
+    evergreen_compost: { id: 'evergreen_compost', name: 'Evergreen Compost', emoji: '🌲', growMultiplier: 0.55, valueMultiplier: 1.4, desc: 'A master gardener blend for the level 50 garden.' },
   };
 
   /**
-   * Levels 1–6 progression table.
+   * Level progression table through Level 50.
    * `season` is future-proofed ('any' for now; later 'spring'|'summer'|'autumn'|'winter').
    */
   const LEVEL_CONFIG = {
     1: {
       xpToNext: 60,
       levelUpCoins: 20,
-      unlocksCrops: ['sunwheat'],
+      unlocksCrops: ['sunflower'],
       unlocksTools: ['wood_hoe'],
       unlocksFertilizers: [],
-      note: 'Start with Sunwheat & Wood Hoe.',
+      note: 'Start with Sunflower & Wood Hoe.',
     },
     2: {
       xpToNext: 100,
@@ -98,18 +109,80 @@
       note: 'Cloudberry unlocked (requires Iron Trowel + Compost).',
     },
   };
-  const MAX_CONFIGURED_LEVEL = 6;
+  const FUTURE_CROP_KEYS = [
+    'strawberry', 'bluebell', 'chamomile', 'wildrose', 'pumpkin', 'starfruit',
+    'tulip', 'honeydew', 'firepepper', 'moonflower', 'peach', 'crystalcarrot',
+    'watermelon', 'sunplum', 'frostberry', 'goldenapple', 'cinnamonrose',
+    'dragonfruit', 'sugarcane', 'auroracorn', 'rainbowpepper', 'stardaisy',
+  ];
+  const FUTURE_UNLOCKS = {
+    12: { unlocksTools: ['steel_hoe'] },
+    15: { unlocksFertilizers: ['dew_drops'] },
+    22: { unlocksTools: ['silver_spade'] },
+    25: { unlocksFertilizers: ['rich_mulch'] },
+    30: { unlocksTools: ['star_sickle'] },
+    32: { unlocksTools: ['gold_tiller'] },
+    35: { unlocksFertilizers: ['moon_dust'] },
+    40: { unlocksTools: ['moon_scythe'] },
+    42: { unlocksTools: ['crystal_hoe'] },
+    45: { unlocksFertilizers: ['starlight_feed'] },
+    50: { unlocksFertilizers: ['evergreen_compost'] },
+  };
+
+  for (let level = 7; level <= 50; level += 1) {
+    LEVEL_CONFIG[level] = {
+      xpToNext: 300 + Math.floor((level - 7) / 5) * 40,
+      levelUpCoins: 90 + (level - 7) * 5,
+      unlocksCrops: [],
+      unlocksTools: [],
+      unlocksFertilizers: [],
+      note: 'Keep tending your farm for another coin reward.',
+    };
+  }
+  FUTURE_CROP_KEYS.forEach((crop, index) => {
+    const level = 7 + index * 2;
+    LEVEL_CONFIG[level] = {
+      xpToNext: 300 + Math.floor((level - 7) / 5) * 40,
+      levelUpCoins: 90 + (level - 7) * 5,
+      unlocksCrops: [crop],
+      unlocksTools: [],
+      unlocksFertilizers: [],
+      note: `${crop.charAt(0).toUpperCase()}${crop.slice(1)} seeds unlocked.`,
+    };
+  });
+  Object.entries(FUTURE_UNLOCKS).forEach(([level, unlocks]) => {
+    const numericLevel = Number(level);
+    const current = LEVEL_CONFIG[numericLevel] || {};
+    LEVEL_CONFIG[numericLevel] = {
+      xpToNext: 300 + Math.floor((numericLevel - 7) / 5) * 40,
+      levelUpCoins: 90 + (numericLevel - 7) * 5,
+      unlocksCrops: current.unlocksCrops || [],
+      unlocksTools: current.unlocksTools || [],
+      unlocksFertilizers: current.unlocksFertilizers || [],
+      note: 'A new upgrade is ready for your pouch.',
+      ...unlocks,
+    };
+  });
+  const MAX_CONFIGURED_LEVEL = 50;
 
   /**
    * Crop requirements & future season metadata.
    * Set `enforceSeasons: true` in the future to gate pumpkin/watermelon by calendar season.
    */
   const CROP_REQUIREMENTS = {
-    sunwheat:   { requiredTool: 'wood_hoe',    requiredFertilizer: null,      season: 'any', futureExample: 'spring/summer' },
+    sunflower:  { requiredTool: 'wood_hoe',    requiredFertilizer: null,      season: 'any', futureExample: 'spring/summer' },
     moonberry:  { requiredTool: 'wood_hoe',    requiredFertilizer: null,      season: 'any', futureExample: 'summer' },
     lavender:   { requiredTool: 'iron_trowel', requiredFertilizer: null,      season: 'any', futureExample: 'spring' },
     cloudberry: { requiredTool: 'iron_trowel', requiredFertilizer: 'compost', season: 'any', futureExample: 'autumn' },
   };
+  FUTURE_CROP_KEYS.forEach((crop, index) => {
+    const level = 7 + index * 2;
+    const requiredTool = level >= 42 ? 'crystal_hoe'
+      : level >= 32 ? 'gold_tiller'
+        : level >= 22 ? 'silver_spade'
+          : level >= 12 ? 'steel_hoe' : 'iron_trowel';
+    CROP_REQUIREMENTS[crop] = { requiredTool, requiredFertilizer: null, season: 'any' };
+  });
 
   function getLevelConfig(level) {
     const numericLevel = Number(level);
@@ -120,7 +193,7 @@
         unlocksCrops: [],
         unlocksTools: [],
         unlocksFertilizers: [],
-        note: 'Keep earning XP for coin rewards; no new unlocks are configured beyond Level 6 yet.',
+        note: 'Keep earning XP for coin rewards; all farm upgrades through Level 50 are unlocked.',
       };
     }
     return LEVEL_CONFIG[Math.max(1, normalizedLevel)];

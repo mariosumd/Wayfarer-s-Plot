@@ -8,10 +8,16 @@
     wood_hoe: 20,
     iron_trowel: 30,
     copper_scythe: 30,
+    steel_hoe: 35,
+    silver_spade: 40,
+    gold_tiller: 45,
+    crystal_hoe: 50,
+    star_sickle: 35,
+    moon_scythe: 40,
   };
 
   const PLANTING_WEAR = {
-    sunwheat: 1,
+    sunflower: 1,
     moonberry: 3,
     lavender: 5,
     cloudberry: 7,
@@ -177,7 +183,7 @@
       return { id, kind: 'spare' };
     }
 
-    if (definition.role === 'planting' && getTool(current.id).tier < definition.tier) {
+    if (getTool(current.id).tier < definition.tier) {
       unlockTool(inventory, id);
       return { id, kind: 'equipped' };
     }

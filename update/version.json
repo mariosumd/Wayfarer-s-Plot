@@ -1,6 +1,6 @@
 {
-  "version": "0.1.3",
-  "releaseNotes": "Makes exploration GPS-only and disables marked test tools.",
+  "version": "0.1.4",
+  "releaseNotes": "Extends crop and tool progression to Level 50 and improves the live GPS radar.",
   "assets": [
     "./wayfarer_s_plot.html",
     "./game/wayfarer_s_plot_progression.js",

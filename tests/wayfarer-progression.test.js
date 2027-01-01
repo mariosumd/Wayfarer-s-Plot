@@ -1,0 +1,72 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+function loadGameModules() {
+  const context = vm.createContext({ window: {} });
+  const projectRoot = path.join(__dirname, '..');
+  const progressionPath = path.join(projectRoot, 'game', 'wayfarer_s_plot_progression.js');
+  const toolsPath = path.join(projectRoot, 'game', 'wayfarer_s_plot_tools.js');
+
+  vm.runInContext(fs.readFileSync(progressionPath, 'utf8'), context, { filename: progressionPath });
+  vm.runInContext(fs.readFileSync(toolsPath, 'utf8'), context, { filename: toolsPath });
+
+  return context.window;
+}
+
+test('progression has a valid XP config for every level through 50', () => {
+  const { WayfarerProgression } = loadGameModules();
+
+  for (let level = 1; level <= 50; level += 1) {
+    const config = WayfarerProgression.getLevelConfig(level);
+    assert.ok(config, `level ${level} has a config`);
+    assert.ok(config.xpToNext > 0, `level ${level} has an XP requirement`);
+    assert.ok(config.levelUpCoins >= 0, `level ${level} has a coin reward`);
+  }
+});
+
+test('later crop unlocks have their required planting tools unlocked in time', () => {
+  const { WayfarerProgression } = loadGameModules();
+
+  for (const [level, crop] of [[7, 'strawberry'], [13, 'bluebell'], [23, 'starfruit'], [33, 'peach'], [43, 'watermelon'], [49, 'stardaisy']]) {
+    assert.ok(WayfarerProgression.getUnlockedCrops(level).includes(crop), `${crop} is unlocked at level ${level}`);
+    const requiredTool = WayfarerProgression.CROP_REQUIREMENTS[crop].requiredTool;
+    assert.ok(WayfarerProgression.getUnlockedTools(level).includes(requiredTool), `${requiredTool} is unlocked by level ${level}`);
+  }
+});
+
+test('level 50 grants the final soil booster and the sunflower replaces the old crop key', () => {
+  const { WayfarerProgression } = loadGameModules();
+
+  assert.ok(WayfarerProgression.getUnlockedCrops(1).includes('sunflower'));
+  assert.ok(!WayfarerProgression.getUnlockedCrops(1).includes('sunwheat'));
+  assert.ok(WayfarerProgression.getUnlockedFertilizers(50).includes('evergreen_compost'));
+});
+
+test('finding a higher tier harvest tool equips it and resets its durability', () => {
+  const { WayfarerProgression, WayfarerTools } = loadGameModules();
+  const inventory = WayfarerTools.createInventory();
+  inventory.harvesting = { id: 'copper_scythe', durability: 12 };
+
+  const drop = WayfarerTools.findTool(inventory, 30, () => 0.999);
+
+  assert.equal(drop.id, 'star_sickle');
+  assert.equal(drop.kind, 'equipped');
+  assert.equal(inventory.harvesting.id, 'star_sickle');
+  assert.equal(inventory.harvesting.durability, WayfarerTools.MAX_DURABILITY.star_sickle);
+  assert.equal(WayfarerProgression.TOOLS.star_sickle.coinBonus, 0.45);
+});
+
+test('a crop cannot be planted until its matching tool tier is equipped', () => {
+  const { WayfarerProgression, WayfarerTools } = loadGameModules();
+  const inventory = WayfarerTools.createInventory();
+  const state = { level: 13, toolInventory: inventory, fertilizers: {} };
+
+  assert.equal(WayfarerProgression.canPlantCrop('bluebell', state).ok, false);
+  WayfarerTools.unlockTool(inventory, 'steel_hoe');
+  assert.equal(WayfarerProgression.canPlantCrop('bluebell', state).ok, true);
+});

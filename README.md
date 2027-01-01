@@ -46,9 +46,23 @@ The Tailwind CSS browser runtime is not used. The generated stylesheet is local,
 
 ## Game systems
 
-Progression unlocks crops, tools, and compost through Level 6. Levels beyond 6 continue with the Level 6 XP and coin rewards, but have no additional unlocks configured yet.
+Progression unlocks crops, planting tools, harvest tools, and soil boosters through Level 50. New crops arrive every other level after Level 6, with tool upgrades and fertilizers at milestone levels.
 
 Tool durability and Tool Shed drops are handled in `game/wayfarer_s_plot_tools.js`. Planting costs 1, 3, 5, or 7 durability by crop tier. The Wood Hoe has 20 durability, the Iron Trowel 30, and the separate Copper Scythe 30 (with a 30% harvest bonus). The Iron Trowel replaces the Wood Hoe; Tool Shed finds do not bypass level unlocks, and duplicates become spares.
 
 Tailwind CSS 3.4.17 is compiled into a local stylesheet so the interface does not depend on a CDN while offline. System fonts are used as local fallbacks.
 Third-party license details are in `game/THIRD-PARTY-NOTICES.txt`.
+
+## Tests
+
+The unit tests cover progression and tool rules. Playwright opens the game in Chromium and checks planting, the GPS radar, compass drawing, and the Level 50 pouch.
+
+Install Node.js 24 or newer, then run:
+
+```powershell
+npm install
+npx playwright install chromium
+npm test
+```
+
+GitHub Actions runs the unit and browser tests on every push and pull request.

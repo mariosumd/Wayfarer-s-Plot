@@ -374,7 +374,7 @@
         <div class="bg-white/85 rounded-[28px] p-3.5 border-2 border-parchment shadow-cozy space-y-3">
           <div class="flex items-center justify-between px-1">
             <span class="font-display font-bold text-sm text-ink">Local Foraging Radar</span>
-            <span class="text-[11px] font-bold text-ink-soft bg-parchment/80 px-2 py-0.5 rounded-full">120m range</span>
+          <span class="text-[11px] font-bold text-ink-soft bg-parchment/80 px-2 py-0.5 rounded-full">250m range</span>
           </div>
 
           <!-- Responsive Radar Container -->
@@ -383,6 +383,7 @@
             <!-- Compass North Marker -->
             <span class="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-sage-dark bg-cream/90 px-1.5 rounded-full border border-sage/20">N</span>
           </div>
+          <p class="text-[10px] font-semibold text-ink-soft text-center">The arrow points where you are facing or walking.</p>
 
           <!-- Test-only manual movement controls -->
           <div id="walk-sim-controls" class="hidden pt-1 flex flex-col items-center gap-1.5">
@@ -490,6 +491,13 @@
           <div class="pt-1">
             <div class="text-[11px] font-extrabold uppercase tracking-wider text-ink-soft mb-1.5">Tools & Durability</div>
             <div id="pouch-tools-list" class="space-y-2">
+              <!-- Dynamically rendered -->
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-ink-soft mb-1.5">Soil Boosters</div>
+            <div id="pouch-fertilizers-list" class="grid grid-cols-2 gap-2">
               <!-- Dynamically rendered -->
             </div>
           </div>
@@ -669,10 +677,34 @@
       // ============================================================
       const CROPS = {
         moonberry:  { name: 'Moonberry',  seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🫐', readyEmoji: '🍇', growMs: 14000, value: 16 },
-        sunwheat:   { name: 'Sunwheat',   seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🌾', readyEmoji: '🌻', growMs: 22000, value: 26 },
+        sunflower:  { name: 'Sunflower',  seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🌾', readyEmoji: '🌻', growMs: 22000, value: 26 },
         lavender:   { name: 'Lavender',   seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🌷', readyEmoji: '🪻', growMs: 34000, value: 42 },
         cloudberry: { name: 'Cloudberry', seedEmoji: '🌱', sproutEmoji: '🌿', growingEmoji: '🌸', readyEmoji: '🍓', growMs: 46000, value: 60 },
       };
+      const FUTURE_CROPS = [
+        ['strawberry', 'Strawberry', '🍓'], ['bluebell', 'Bluebell', '🔔'],
+        ['chamomile', 'Chamomile', '🌼'], ['wildrose', 'Wild Rose', '🌹'],
+        ['pumpkin', 'Pumpkin', '🎃'], ['starfruit', 'Starfruit', '⭐'],
+        ['tulip', 'Tulip', '🌷'], ['honeydew', 'Honeydew', '🍈'],
+        ['firepepper', 'Fire Pepper', '🌶️'], ['moonflower', 'Moonflower', '🌙'],
+        ['peach', 'Peach', '🍑'], ['crystalcarrot', 'Crystal Carrot', '🥕'],
+        ['watermelon', 'Watermelon', '🍉'], ['sunplum', 'Sunplum', '🟠'],
+        ['frostberry', 'Frostberry', '🫐'], ['goldenapple', 'Golden Apple', '🍎'],
+        ['cinnamonrose', 'Cinnamon Rose', '🌹'], ['dragonfruit', 'Dragonfruit', '🐉'],
+        ['sugarcane', 'Sugarcane', '🎋'], ['auroracorn', 'Aurora Corn', '🌽'],
+        ['rainbowpepper', 'Rainbow Pepper', '🫑'], ['stardaisy', 'Star Daisy', '🌟'],
+      ];
+      FUTURE_CROPS.forEach(([id, name, emoji], index) => {
+        CROPS[id] = {
+          name,
+          seedEmoji: '🌱',
+          sproutEmoji: '🌿',
+          growingEmoji: emoji,
+          readyEmoji: emoji,
+          growMs: 52000 + index * 1800,
+          value: 70 + index * 7,
+        };
+      });
       const CROP_KEYS = Object.keys(CROPS);
 
       const NODE_TYPES = {
@@ -683,8 +715,9 @@
       };
 
       const COLLECT_RADIUS_M = 28;
-      const RADAR_RANGE_M = 120;
+      const RADAR_RANGE_M = 250;
       const TEST_TOOLS_ENABLED = false;
+      let directionHeading = null;
 
       function createDefaultState() {
         const plots = [];
@@ -708,9 +741,9 @@
           deeds: 0,
           toolInventory: window.WayfarerTools.createInventory(),
           fertilizers: { compost: 0 },
-          selectedSeed: 'sunwheat',
+          selectedSeed: 'sunflower',
           seeds: {
-            sunwheat: 4,
+          sunflower: 4,
             moonberry: 0,
             lavender: 0,
             cloudberry: 0,
@@ -741,6 +774,14 @@
           const def = createDefaultState();
           const progression = window.WayfarerProgression;
           const savedState = { ...parsed };
+          if (Array.isArray(savedState.missions)) {
+            savedState.missions = savedState.missions.map((mission) => {
+              if (mission.reward && mission.reward.seed === 'sunwheat') {
+                return { ...mission, reward: { ...mission.reward, seed: 'sunflower' } };
+              }
+              return mission;
+            });
+          }
           delete savedState.tools;
           delete savedState.hoeLevel;
           delete savedState.canLevel;
@@ -750,6 +791,13 @@
             parsed.level || def.level
           );
           const fertilizers = { ...def.fertilizers, ...(parsed.fertilizers || {}) };
+          const savedSeeds = { ...(parsed.seeds || {}) };
+          if (savedSeeds.sunwheat && !savedSeeds.sunflower) savedSeeds.sunflower = savedSeeds.sunwheat;
+          delete savedSeeds.sunwheat;
+          const plots = Array.isArray(parsed.plots) && parsed.plots.length === 12 ? parsed.plots : def.plots;
+          plots.forEach((plot) => {
+            if (plot.crop === 'sunwheat') plot.crop = 'sunflower';
+          });
           if (progression) {
             progression.getUnlockedFertilizers(parsed.level || def.level).forEach((key) => {
               fertilizers[key] = Math.max(Number(fertilizers[key]) || 0, 2);
@@ -758,13 +806,13 @@
           return {
             ...def,
             ...savedState,
-            seeds: { ...def.seeds, ...(parsed.seeds || {}) },
+            seeds: { ...def.seeds, ...savedSeeds },
             toolInventory,
             fertilizers,
             stats: { ...def.stats, ...(parsed.stats || {}) },
             walkSim: TEST_TOOLS_ENABLED && Boolean(parsed.walkSim),
             playerOffset: parsed.playerOffset || { x: 0, y: 0 },
-            plots: Array.isArray(parsed.plots) && parsed.plots.length === 12 ? parsed.plots : def.plots,
+            plots,
             nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
           };
         } catch (err) {
@@ -946,11 +994,11 @@
 
       function generateDailyMissions() {
         const pool = [
-          { type: 'plant',   title: 'Green Thumb',    desc: 'Plant {t} seeds in your plot',     min: 2, max: 4, emoji: '🌱', reward: { coins: 25, seed: 'sunwheat', qty: 2 } },
+          { type: 'plant',   title: 'Green Thumb',    desc: 'Plant {t} seeds in your plot',     min: 2, max: 4, emoji: '🌱', reward: { coins: 25, seed: 'sunflower', qty: 2 } },
           { type: 'water',   title: 'Morning Dew',    desc: 'Water {t} growing crops',          min: 2, max: 4, emoji: '💧', reward: { coins: 20, seed: 'moonberry', qty: 3 } },
           { type: 'harvest', title: 'Cozy Harvest',   desc: 'Harvest {t} ripe crops',           min: 2, max: 3, emoji: '🌻', reward: { coins: 35, seed: 'lavender', qty: 1 } },
           { type: 'forage',  title: 'Trail Forager',  desc: 'Collect {t} GPS map spots',        min: 1, max: 3, emoji: '🧭', reward: { coins: 30, seed: 'cloudberry', qty: 1 } },
-          { type: 'walk',    title: 'Scenic Stroll',  desc: 'Walk {t}m exploring',              min: 50, max: 125, step: 25, emoji: '👟', reward: { coins: 25, seed: 'sunwheat', qty: 2 } },
+          { type: 'walk',    title: 'Scenic Stroll',  desc: 'Walk {t}m exploring',              min: 50, max: 125, step: 25, emoji: '👟', reward: { coins: 25, seed: 'sunflower', qty: 2 } },
           { type: 'coins',   title: 'Market Day',     desc: 'Earn {t} coins from farming',      min: 25, max: 60, step: 5, emoji: '🪙', reward: { coins: 30, deed: 1 } },
         ];
         const picked = pool.sort(() => Math.random() - 0.5).slice(0, 3);
@@ -1049,7 +1097,7 @@
         const types = ['seeds', 'seeds', 'water', 'tools', 'deed'];
         state.nodes = types.map((type, idx) => {
           const angle = Math.random() * Math.PI * 2;
-          const dist = 34 + Math.random() * (RADAR_RANGE_M - 48);
+          const dist = 34 + Math.random() * (RADAR_RANGE_M - 34);
           return {
             id: `n_${Date.now()}_${idx}`,
             type,
@@ -1059,6 +1107,30 @@
           };
         });
         saveState();
+      }
+
+      function refreshNearbyNodes() {
+        const activeNodes = (Array.isArray(state.nodes) ? state.nodes : []).filter((node) => !node.collected);
+        const nearby = activeNodes
+          .filter((node) => !node.collected && distToNode(node) <= RADAR_RANGE_M);
+        const retainedCount = nearby.length;
+        const types = ['seeds', 'seeds', 'water', 'tools', 'deed'];
+        while (nearby.length < types.length) {
+          const type = types[nearby.length];
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 34 + Math.random() * (RADAR_RANGE_M - 34);
+          nearby.push({
+            id: `n_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            type,
+            x: state.playerOffset.x + Math.cos(angle) * dist,
+            y: state.playerOffset.y + Math.sin(angle) * dist,
+            collected: false,
+          });
+        }
+        if (retainedCount !== activeNodes.length || activeNodes.length !== types.length) {
+          state.nodes = nearby;
+          saveState();
+        }
       }
 
       function ensureNodes() {
@@ -1113,12 +1185,7 @@
           }
         }
 
-        // Auto-respawn if all nodes collected
-        if (state.nodes.filter((n) => !n.collected).length === 0) {
-          spawnNodes();
-          showToast('✨ Fresh forage spots appeared nearby!', 'sage');
-        }
-
+        refreshNearbyNodes();
         saveState();
         renderAll();
       }
@@ -1149,6 +1216,7 @@
         if (watchId !== null) {
           try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
         }
+        startCompass();
         state.walkSim = false;
         updateWalkSimButton();
         if (txt) txt.textContent = 'Searching for GPS…';
@@ -1169,6 +1237,9 @@
               const dx = nx - state.playerOffset.x;
               const dy = ny - state.playerOffset.y;
               const moved = Math.sqrt(dx * dx + dy * dy);
+              if (Number.isFinite(pos.coords.heading) && pos.coords.heading >= 0 && moved >= 2) {
+                directionHeading = pos.coords.heading;
+              }
               state.playerOffset = { x: nx, y: ny };
               if (moved >= 2 && moved < 250) {
                 state.stats.walkedM += Math.round(moved);
@@ -1177,6 +1248,7 @@
               if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-sage shrink-0';
               if (txt) txt.textContent = 'Live GPS Connected';
               if (coordsTxt) coordsTxt.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+              refreshNearbyNodes();
               renderExplore();
             },
             () => {
@@ -1201,6 +1273,30 @@
           if (coordsTxt) coordsTxt.textContent = 'Location is required to find forage';
           const message = err && err.message ? err.message : 'The browser rejected the GPS request.';
           showToast(`Could not start GPS: ${message}`, 'terra');
+        }
+      }
+
+      function startCompass() {
+        if (!('DeviceOrientationEvent' in window)) return;
+        const listen = () => {
+          const updateHeading = (event) => {
+            const heading = Number.isFinite(event.webkitCompassHeading)
+              ? event.webkitCompassHeading
+              : event.absolute && Number.isFinite(event.alpha) ? (360 - event.alpha) % 360 : null;
+            if (heading !== null) {
+              directionHeading = heading;
+              if (currentTab === 'explore') drawRadar();
+            }
+          };
+          window.addEventListener('deviceorientation', updateHeading, true);
+          window.addEventListener('deviceorientationabsolute', updateHeading, true);
+        };
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().then((permission) => {
+            if (permission === 'granted') listen();
+          }).catch(() => {});
+        } else {
+          listen();
         }
       }
 
@@ -1329,6 +1425,22 @@
         ctx.arc(cx, cy, 8, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+
+        if (directionHeading !== null) {
+          const angle = (directionHeading * Math.PI) / 180 - Math.PI / 2;
+          const tipX = cx + Math.cos(angle) * 23;
+          const tipY = cy + Math.sin(angle) * 23;
+          ctx.strokeStyle = '#C87A5B';
+          ctx.fillStyle = '#C87A5B';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(tipX, tipY);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         ctx.restore();
       }
@@ -1468,11 +1580,13 @@
       function renderSeedBar() {
         const bar = $('seed-bar');
         if (!bar) return;
+        const availableSeeds = CROP_KEYS.filter((key) => (state.seeds[key] || 0) > 0);
+        if (!availableSeeds.includes(state.selectedSeed)) state.selectedSeed = availableSeeds[0] || 'sunflower';
         const activeCrop = CROPS[state.selectedSeed] || CROPS.moonberry;
         const activeWear = window.WayfarerTools.PLANTING_WEAR[state.selectedSeed] || 1;
         if ($('active-seed-label')) $('active-seed-label').textContent = `Selected: ${activeCrop.name} · ${activeWear} wear`;
 
-        bar.innerHTML = CROP_KEYS.map((key) => {
+        bar.innerHTML = availableSeeds.map((key) => {
           const c = CROPS[key];
           const qty = state.seeds[key] || 0;
           const active = state.selectedSeed === key;
@@ -1556,6 +1670,7 @@
 
       function renderExplore() {
         ensureNodes();
+        refreshNearbyNodes();
         updateWalkSimButton();
         drawRadar();
 
@@ -1696,6 +1811,22 @@
               <div class="bg-parchment/50 border border-sand rounded-2xl px-2.5 py-2 flex items-center justify-between text-xs">
                 <span class="font-bold text-ink">${c.readyEmoji} ${c.name}</span>
                 <span class="font-extrabold text-sage-dark">×${state.seeds[key] || 0}</span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const fertilizersEl = $('pouch-fertilizers-list');
+        if (fertilizersEl) {
+          const progression = window.WayfarerProgression;
+          const unlocked = progression ? progression.getUnlockedFertilizers(state.level) : [];
+          fertilizersEl.innerHTML = unlocked.map((key) => {
+            const fertilizer = progression.FERTILIZERS[key];
+            if (!fertilizer) return '';
+            return `
+              <div class="bg-parchment/50 border border-sand rounded-2xl px-2.5 py-2 flex items-center justify-between text-xs">
+                <span class="font-bold text-ink">${fertilizer.emoji} ${fertilizer.name}</span>
+                <span class="font-extrabold text-sage-dark">×${state.fertilizers[key] || 0}</span>
               </div>
             `;
           }).join('');

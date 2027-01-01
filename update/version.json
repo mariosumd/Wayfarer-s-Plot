@@ -1,6 +1,6 @@
 {
-  "version": "0.1.1",
-  "releaseNotes": "Initial organized offline-ready release.",
+  "version": "0.1.2",
+  "releaseNotes": "Adds a labeled garden plot and a saved dark mode.",
   "assets": [
     "./wayfarer_s_plot.html",
     "./game/wayfarer_s_plot_progression.js",

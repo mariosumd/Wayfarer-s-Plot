@@ -18,11 +18,9 @@ python -m http.server 8000
 
 Then open `http://localhost:8000/wayfarer_s_plot.html`. A server used from another device on a local network must use HTTPS for browser installation and service-worker support.
 
-The installed copy checks for and downloads updates only after the player taps **Upgrade** in the Pouch settings. It updates from the same origin it was installed from: a GitHub Pages copy updates from GitHub Pages, and a copy served by a local server updates from that server. To move between origins, export the save backup from Pouch and import it in the other copy.
+The installed copy checks for and downloads updates only after the player taps **Upgrade** in the Pouch settings. It updates from the same local server and URL/port it was installed from. To move between origins, export the save backup from Pouch and import it in the other copy.
 
-## GitHub Pages
-
-The workflow in `.github/workflows/deploy-pages.yml` publishes the `dev` branch. In the repository's **Settings → Pages**, set the build source to **GitHub Actions** once. After that, each push to `dev` publishes the new version. The install URL will be `https://mariosumd.github.io/Wayfarer-s-Plot/wayfarer_s_plot.html`.
+Use **Dark Mode** in Pouch → Settings & Updates to switch appearance; the preference is saved separately from the farm.
 
 ## Publishing an update
 
@@ -35,10 +33,12 @@ The workflow in `.github/workflows/deploy-pages.yml` publishes the `dev` branch.
    ```
 
    The CLI is a build-time tool and is not needed to play the game.
-4. Publish the changed files to the same origin where players installed the game.
-5. Players tap **Upgrade** when they are ready. The new files are staged in a separate cache and activated together, then the game reloads with the existing save.
+4. Put the changed files in the project folder served by the same local server and URL/port used when the game was installed.
+5. Start the local server, then tap **Upgrade** in the installed game when ready. The new files are staged in a separate cache and activated together, then the game reloads with the existing save. Stop the server afterward; the cached game remains playable offline.
 
-Updater metadata and logic are in `update/`; the small root `service-worker.js` shim is required so GitHub Pages can control the root-level game page. Ordinary game releases do not need to change the worker files; keeping them stable prevents the browser from applying a release before the player taps Upgrade.
+Opening the HTML directly as a local file supports offline gameplay but not self-updates. To use **Upgrade**, first open and install the game from `http://localhost:8000/wayfarer_s_plot.html` as described above. Pushing to GitHub does not publish or deploy the game.
+
+Updater metadata and logic are in `update/`; the small root `service-worker.js` shim is required so the service worker can control the root-level game page. Ordinary game releases do not need to change the worker files; keeping them stable prevents the browser from applying a release before the player taps Upgrade.
 
 The Tailwind CSS browser runtime is not used. The generated stylesheet is local, and font fallbacks use fonts already available on the device, so gameplay has no CDN dependency.
 

@@ -108,6 +108,18 @@
       animation: toastIn 0.22s ease-out forwards;
     }
 
+    @keyframes levelUpIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #level-up-dialog[open] {
+      animation: levelUpIn 0.22s ease-out;
+    }
+    #level-up-dialog::backdrop {
+      background: rgba(60, 53, 44, 0.52);
+      backdrop-filter: blur(3px);
+    }
+
     /* Hide scrollbar cleanly for horizontal seed strip */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -122,6 +134,34 @@
 
   <!-- Toast Notification Container (No alert/confirm!) -->
   <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-4 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <dialog id="level-up-dialog"
+    class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border-2 border-honey bg-cream p-0 text-ink shadow-cozy"
+    aria-labelledby="level-up-title" aria-describedby="level-up-note">
+    <div class="p-6 text-center">
+      <div class="text-4xl mb-2" aria-hidden="true">✨🎉✨</div>
+      <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-honey-dark">Level Up</p>
+      <h2 id="level-up-title" class="font-display text-2xl font-bold text-ink mt-1"></h2>
+      <p id="level-up-note" class="text-sm font-semibold text-ink-soft mt-2"></p>
+
+      <div class="mt-4 rounded-2xl border border-honey/50 bg-honey/20 px-4 py-3">
+        <p id="level-up-coin-reward" class="font-extrabold text-ink"></p>
+      </div>
+
+      <div class="mt-4 text-left">
+        <h3 class="text-[10px] font-extrabold uppercase tracking-wider text-ink-soft">New unlocks</h3>
+        <ul id="level-up-unlocks" class="mt-2 space-y-2 text-sm font-bold text-ink"></ul>
+        <p id="level-up-no-unlocks" class="hidden mt-2 text-sm font-semibold text-ink-soft">
+          No new items this time. Keep growing your farm for more coin rewards!
+        </p>
+      </div>
+
+      <button id="level-up-dismiss" type="button" autofocus
+        class="cozy-press w-full mt-5 py-3 rounded-2xl bg-sage text-white font-extrabold shadow-btn-sage">
+        Continue
+      </button>
+    </div>
+  </dialog>
 
   <!-- App Shell -->
   <div class="w-full max-w-md min-h-screen flex flex-col relative pb-28">
@@ -379,11 +419,6 @@
           <h3 class="font-display font-bold text-sm text-ink flex items-center gap-1.5">
             <span>⚙️</span> Settings & Testing
           </h3>
-        <!-- Settings Card -->
-        <div class="bg-white/85 rounded-3xl p-4 border border-parchment shadow-cozy-sm space-y-2.5">
-          <h3 class="font-display font-bold text-sm text-ink flex items-center gap-1.5">
-            <span>⚙️</span> Settings
-          </h3>
 
           <button id="sound-toggle-btn" type="button"
             class="cozy-press w-full py-2 rounded-2xl bg-parchment border border-sand text-ink font-extrabold text-xs flex items-center justify-center gap-1.5">
@@ -527,7 +562,7 @@
           hoeLevel: 1,
           deeds: 0,
           tools: ['wood_hoe'],
-          fertilizers: { compost: 1 },
+          fertilizers: { compost: 0 },
           selectedSeed: 'sunwheat',
           seeds: {
             sunwheat: 4,
@@ -559,10 +594,24 @@
           if (!raw) return createDefaultState();
           const parsed = JSON.parse(raw);
           const def = createDefaultState();
+          const progression = window.WayfarerProgression;
+          const tools = Array.from(new Set([
+            ...def.tools,
+            ...(Array.isArray(parsed.tools) ? parsed.tools : []),
+            ...(progression ? progression.getUnlockedTools(parsed.level || def.level) : []),
+          ]));
+          const fertilizers = { ...def.fertilizers, ...(parsed.fertilizers || {}) };
+          if (progression) {
+            progression.getUnlockedFertilizers(parsed.level || def.level).forEach((key) => {
+              fertilizers[key] = Math.max(Number(fertilizers[key]) || 0, 2);
+            });
+          }
           return {
             ...def,
             ...parsed,
             seeds: { ...def.seeds, ...(parsed.seeds || {}) },
+            tools,
+            fertilizers,
             stats: { ...def.stats, ...(parsed.stats || {}) },
             playerOffset: parsed.playerOffset || { x: 0, y: 0 },
             plots: Array.isArray(parsed.plots) && parsed.plots.length === 12 ? parsed.plots : def.plots,
@@ -587,6 +636,7 @@
       let gpsAnchor = null;
       let deferredInstallPrompt = null;
       let audioCtx = null;
+      const levelUpQueue = [];
 
       // ============================================================
       // 3. SAFE DOM HELPERS, TOAST & COZY AUDIO
@@ -665,9 +715,52 @@
               state.fertilizers[f] = (state.fertilizers[f] || 0) + 2;
             });
           }
-          showToast(`🎉 Level Up! Now Lv. ${state.level} (+${bonus}🪙)`, 'honey');
+          levelUpQueue.push({ level: state.level, config: cfg, bonus });
+          showNextLevelUp();
           needed = xpNeededForLevel(state.level);
         }
+      }
+
+      function showNextLevelUp() {
+        const dialog = $('level-up-dialog');
+        if (!dialog || dialog.open || levelUpQueue.length === 0) return;
+
+        const reward = levelUpQueue.shift();
+        const progression = window.WayfarerProgression;
+        const config = reward.config;
+        const unlocks = [];
+
+        (config && config.unlocksCrops || []).forEach((key) => {
+          const crop = CROPS[key];
+          unlocks.push(`${crop ? crop.readyEmoji + ' ' + crop.name : key} crop`);
+        });
+        (config && config.unlocksTools || []).forEach((key) => {
+          const tool = progression && progression.TOOLS[key];
+          unlocks.push(`${tool ? tool.emoji + ' ' + tool.name : key}`);
+        });
+        (config && config.unlocksFertilizers || []).forEach((key) => {
+          const fertilizer = progression && progression.FERTILIZERS[key];
+          unlocks.push(`${fertilizer ? fertilizer.emoji + ' ' + fertilizer.name : key} (+2)`);
+        });
+
+        $('level-up-title').textContent = `You reached Level ${reward.level}!`;
+        $('level-up-note').textContent = config
+          ? config.note
+          : 'Your farm keeps growing. Keep earning XP for another coin reward.';
+        $('level-up-coin-reward').textContent = `🪙 +${reward.bonus} coins`;
+
+        const unlockList = $('level-up-unlocks');
+        unlockList.textContent = '';
+        unlocks.forEach((label) => {
+          const item = document.createElement('li');
+          item.className = 'rounded-xl bg-white/80 border border-parchment px-3 py-2';
+          item.textContent = label;
+          unlockList.appendChild(item);
+        });
+        $('level-up-no-unlocks').classList.toggle('hidden', unlocks.length > 0);
+        unlockList.classList.toggle('hidden', unlocks.length === 0);
+
+        dialog.showModal();
       }
 
       function getLocalDateKey() {
@@ -1437,6 +1530,15 @@
       // 9. BOOTSTRAP ON DOMContentLoaded
       // ============================================================
       function bindEvents() {
+        const levelUpDialog = $('level-up-dialog');
+        if (levelUpDialog) {
+          $('level-up-dismiss').addEventListener('click', () => levelUpDialog.close());
+          levelUpDialog.addEventListener('close', showNextLevelUp);
+          levelUpDialog.addEventListener('click', (event) => {
+            if (event.target === levelUpDialog) levelUpDialog.close();
+          });
+        }
+
         // Navigation
         ['farm', 'explore', 'missions', 'pouch'].forEach((tab) => {
           const btn = $(`nav-${tab}`);

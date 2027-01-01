@@ -97,6 +97,7 @@
       note: 'Cloudberry unlocked (requires Iron Trowel + Compost).',
     },
   };
+  const MAX_CONFIGURED_LEVEL = 6;
 
   /**
    * Crop requirements & future season metadata.
@@ -110,7 +111,18 @@
   };
 
   function getLevelConfig(level) {
-    return LEVEL_CONFIG[level] || LEVEL_CONFIG[6];
+    const numericLevel = Number(level);
+    const normalizedLevel = Number.isFinite(numericLevel) ? Math.floor(numericLevel) : 1;
+    if (normalizedLevel > MAX_CONFIGURED_LEVEL) {
+      return {
+        ...LEVEL_CONFIG[MAX_CONFIGURED_LEVEL],
+        unlocksCrops: [],
+        unlocksTools: [],
+        unlocksFertilizers: [],
+        note: 'Keep earning XP for coin rewards; no new unlocks are configured beyond Level 6 yet.',
+      };
+    }
+    return LEVEL_CONFIG[Math.max(1, normalizedLevel)];
   }
 
   function getXpNeededForLevel(level) {
@@ -120,7 +132,7 @@
   function getUnlockedCrops(level) {
     const set = new Set();
     const maxLvl = Math.max(1, Number(level) || 1);
-    for (let l = 1; l <= Math.min(maxLvl, 6); l++) {
+    for (let l = 1; l <= Math.min(maxLvl, MAX_CONFIGURED_LEVEL); l++) {
       (LEVEL_CONFIG[l].unlocksCrops || []).forEach((c) => set.add(c));
     }
     return Array.from(set);
@@ -129,7 +141,7 @@
   function getUnlockedTools(level) {
     const set = new Set();
     const maxLvl = Math.max(1, Number(level) || 1);
-    for (let l = 1; l <= Math.min(maxLvl, 6); l++) {
+    for (let l = 1; l <= Math.min(maxLvl, MAX_CONFIGURED_LEVEL); l++) {
       (LEVEL_CONFIG[l].unlocksTools || []).forEach((t) => set.add(t));
     }
     return Array.from(set);
@@ -138,7 +150,7 @@
   function getUnlockedFertilizers(level) {
     const set = new Set();
     const maxLvl = Math.max(1, Number(level) || 1);
-    for (let l = 1; l <= Math.min(maxLvl, 6); l++) {
+    for (let l = 1; l <= Math.min(maxLvl, MAX_CONFIGURED_LEVEL); l++) {
       (LEVEL_CONFIG[l].unlocksFertilizers || []).forEach((f) => set.add(f));
     }
     return Array.from(set);

@@ -13,6 +13,9 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
+  <!-- Leveling & Progression Config (Levels 1-6) -->
+  <script src="./wayfarer_s_plot_progression.js"></script>
+
   <!-- Google Fonts: Quicksand & Nunito for warm lo-fi cozy legibility -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -523,12 +526,14 @@
           canLevel: 1,
           hoeLevel: 1,
           deeds: 0,
-          selectedSeed: 'moonberry',
+          tools: ['wood_hoe'],
+          fertilizers: { compost: 1 },
+          selectedSeed: 'sunwheat',
           seeds: {
-            moonberry: 4,
-            sunwheat: 2,
-            lavender: 1,
-            cloudberry: 1,
+            sunwheat: 4,
+            moonberry: 0,
+            lavender: 0,
+            cloudberry: 0,
           },
           plots,
           soundOn: true,
@@ -639,6 +644,9 @@
       // 4. XP & DAILY MISSIONS
       // ============================================================
       function xpNeededForLevel(lvl) {
+        if (window.WayfarerProgression) {
+          return window.WayfarerProgression.getXpNeededForLevel(lvl);
+        }
         return 60 + (lvl - 1) * 40;
       }
 
@@ -648,8 +656,16 @@
         while (state.xp >= needed) {
           state.xp -= needed;
           state.level += 1;
-          state.coins += 20;
-          showToast(`🎉 Level Up! Now Lv. ${state.level} (+20🪙)`, 'honey');
+          const cfg = window.WayfarerProgression ? window.WayfarerProgression.getLevelConfig(state.level) : null;
+          const bonus = cfg ? cfg.levelUpCoins : 20;
+          state.coins += bonus;
+          if (cfg) {
+            state.tools = Array.from(new Set([...(state.tools || []), ...(cfg.unlocksTools || [])]));
+            (cfg.unlocksFertilizers || []).forEach((f) => {
+              state.fertilizers[f] = (state.fertilizers[f] || 0) + 2;
+            });
+          }
+          showToast(`🎉 Level Up! Now Lv. ${state.level} (+${bonus}🪙)`, 'honey');
           needed = xpNeededForLevel(state.level);
         }
       }
@@ -1051,6 +1067,13 @@
         // Empty plot -> plant selected seed
         if (!plot.crop) {
           const seedKey = state.selectedSeed;
+          if (window.WayfarerProgression) {
+            const check = window.WayfarerProgression.canPlantCrop(seedKey, state);
+            if (!check.ok) {
+              showToast(check.reason, 'terra');
+              return;
+            }
+          }
           if (!CROPS[seedKey] || (state.seeds[seedKey] || 0) <= 0) {
             showToast(`No ${CROPS[seedKey]?.name || 'selected'} seeds left! Explore to find more.`, 'terra');
             return;
@@ -1132,10 +1155,13 @@
           const c = CROPS[key];
           const qty = state.seeds[key] || 0;
           const active = state.selectedSeed === key;
+          const unlocked = window.WayfarerProgression
+            ? window.WayfarerProgression.getUnlockedCrops(state.level).includes(key)
+            : true;
           return `
             <button type="button" data-seed="${key}"
-              class="seed-pick-btn cozy-press shrink-0 px-3 py-2 rounded-2xl border-2 flex items-center gap-1.5 text-xs font-extrabold transition-all ${active ? 'bg-sage text-white border-sage-dark shadow-cozy-sm' : 'bg-white/90 text-ink border-parchment'}">
-              <span>${c.readyEmoji}</span>
+              class="seed-pick-btn cozy-press shrink-0 px-3 py-2 rounded-2xl border-2 flex items-center gap-1.5 text-xs font-extrabold transition-all ${active ? 'bg-sage text-white border-sage-dark shadow-cozy-sm' : unlocked ? 'bg-white/90 text-ink border-parchment' : 'bg-parchment/60 text-ink-soft/70 border-sand'}">
+              <span>${unlocked ? c.readyEmoji : '🔒'}</span>
               <span>${c.name}</span>
               <span class="px-1.5 py-0.5 rounded-full text-[10px] ${active ? 'bg-white/25 text-white' : 'bg-parchment text-ink-soft'}">${qty}</span>
             </button>

@@ -1,6 +1,6 @@
 {
-  "version": "0.1.11",
-  "releaseNotes": "Extends progression through Level 100 with orchard crops, axes, and chainsaws.",
+  "version": "0.1.12",
+  "releaseNotes": "Centers toast messages and keeps long notifications on screen.",
   "assets": [
     "./wayfarer_s_plot.html",
     "./game/wayfarer_s_plot_progression.js",

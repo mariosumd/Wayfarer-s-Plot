@@ -286,6 +286,34 @@ test('orchard trees need their harvesting tool and axes harvest them', async ({ 
   expect(savedFarm.toolInventory.harvesting.durability).toBe(9);
 });
 
+test('long toast messages stay centered and wrap inside a mobile screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/wayfarer_s_plot.html');
+  await page.evaluate(() => {
+    localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({ level: 1, deeds: 1 }));
+  });
+  await page.reload();
+  await page.locator('#farm-expand-btn').click();
+
+  const toast = page.locator('#toast-container .toast-message');
+  await expect(toast).toContainText('A new row of 3 plots is ready');
+  const bounds = await toast.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return {
+      left: rect.left,
+      right: rect.right,
+      center: rect.left + rect.width / 2,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    };
+  });
+
+  expect(bounds.left).toBeGreaterThanOrEqual(0);
+  expect(bounds.right).toBeLessThanOrEqual(320);
+  expect(Math.abs(bounds.center - 160)).toBeLessThan(2);
+  expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.clientWidth);
+});
+
 test('hides locked pouch items until the player owns them', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({

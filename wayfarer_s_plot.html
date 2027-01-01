@@ -8,56 +8,16 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Wayfarer's Plot" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./update/manifest.webmanifest" />
+  <link rel="icon" href="./game/icons/wayfarer-plot.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./game/icons/wayfarer-plot.svg" />
   <title>Wayfarer's Plot — Cozy GPS Farm</title>
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./game/wayfarer_s_plot.css" />
 
   <!-- Leveling & Progression Config (Levels 1-6) -->
-  <script src="./wayfarer_s_plot_progression.js"></script>
-  <script src="./wayfarer_s_plot_tools.js"></script>
-
-  <!-- Google Fonts: Quicksand & Nunito for warm lo-fi cozy legibility -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            cream: '#FAF5EA',
-            parchment: '#EFE5D1',
-            sand: '#E4D5B9',
-            sage: '#7F9A7F',
-            'sage-dark': '#5F7A5F',
-            'sage-light': '#E2ECE0',
-            terracotta: '#C87A5B',
-            'terra-dark': '#A65F43',
-            honey: '#E8B85C',
-            'honey-dark': '#C9983A',
-            ink: '#3C352C',
-            'ink-soft': '#6E6254',
-            skysoft: '#82A8BE',
-            soil: '#8B684C',
-            'soil-wet': '#654933',
-          },
-          fontFamily: {
-            display: ['Quicksand', 'Nunito', 'sans-serif'],
-            sans: ['Nunito', 'system-ui', 'sans-serif'],
-          },
-          boxShadow: {
-            cozy: '0 6px 20px -6px rgba(60, 53, 44, 0.14)',
-            'cozy-sm': '0 3px 10px -3px rgba(60, 53, 44, 0.12)',
-            'btn-sage': '0 4px 0 #5F7A5F',
-            'btn-terra': '0 4px 0 #A65F43',
-            'btn-honey': '0 4px 0 #C9983A',
-          }
-        }
-      }
-    };
-  </script>
+  <script src="./game/wayfarer_s_plot_progression.js"></script>
+  <script src="./game/wayfarer_s_plot_tools.js"></script>
 
   <style>
     * {
@@ -197,7 +157,7 @@
             <span id="hdr-water" class="text-xs font-extrabold text-ink tabular-nums">8/10</span>
           </div>
           <button id="hdr-install-btn" type="button" title="Install App"
-            class="cozy-press w-8 h-8 rounded-2xl bg-sage text-white flex items-center justify-center text-sm shadow-cozy-sm border border-sage-dark">
+            class="cozy-press w-8 h-8 rounded-2xl bg-sage text-white flex items-center justify-center text-sm shadow-cozy-sm border border-sage-dark disabled:opacity-50">
             📲
           </button>
         </div>
@@ -414,7 +374,7 @@
             Add <strong>Wayfarer's Plot</strong> to your home screen so it opens full-screen like a native app. All data stays locally on your device.
           </p>
           <button id="pouch-install-btn" type="button"
-            class="cozy-press w-full py-2.5 rounded-2xl bg-sage text-white font-extrabold text-xs shadow-btn-sage">
+            class="cozy-press w-full py-2.5 rounded-2xl bg-sage text-white font-extrabold text-xs shadow-btn-sage disabled:opacity-50">
             Install App to Home Screen
           </button>
           <div id="ios-install-tip" class="bg-sage-light/70 border border-sage/30 rounded-2xl p-2.5 text-[11px] font-semibold text-ink-soft">
@@ -422,16 +382,51 @@
           </div>
         </div>
 
-        <!-- Settings & Testing Card -->
+        <!-- Settings & Updates Card -->
         <div class="bg-white/85 rounded-3xl p-4 border border-parchment shadow-cozy-sm space-y-2.5">
           <h3 class="font-display font-bold text-sm text-ink flex items-center gap-1.5">
-            <span>⚙️</span> Settings & Testing
+            <span>⚙️</span> Settings & Updates
           </h3>
 
           <button id="sound-toggle-btn" type="button"
             class="cozy-press w-full py-2 rounded-2xl bg-parchment border border-sand text-ink font-extrabold text-xs flex items-center justify-center gap-1.5">
             <span id="sound-icon">🔊</span> Cozy Chimes: <span id="sound-label">ON</span>
           </button>
+
+          <div class="rounded-2xl border border-sage/30 bg-sage-light/50 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-extrabold text-ink">Game version</span>
+              <span id="app-version" class="font-bold text-sage-dark">Checking…</span>
+            </div>
+            <p class="text-[10px] font-semibold leading-relaxed text-ink-soft">
+              The game works offline. Updates are only checked and downloaded when you tap Upgrade.
+            </p>
+            <button id="upgrade-btn" type="button" disabled
+              class="cozy-press w-full py-2 rounded-2xl bg-sage text-white font-extrabold text-xs shadow-btn-sage disabled:opacity-50">
+              Upgrade
+            </button>
+            <p id="upgrade-status" class="text-[10px] font-semibold leading-relaxed text-ink-soft" aria-live="polite">
+              Preparing offline play…
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-parchment bg-parchment/30 p-3 space-y-2">
+            <p class="text-[10px] font-semibold leading-relaxed text-ink-soft">
+              Save backups help move your farm between a local copy and an installed version.
+              Importing a backup replaces this device’s current farm.
+            </p>
+            <div class="flex gap-2">
+              <button id="export-save-btn" type="button"
+                class="cozy-press flex-1 py-2 rounded-2xl bg-white border border-sand text-ink font-extrabold text-[11px]">
+                Export Save
+              </button>
+              <button id="import-save-btn" type="button"
+                class="cozy-press flex-1 py-2 rounded-2xl bg-white border border-sand text-ink font-extrabold text-[11px]">
+                Import Save
+              </button>
+            </div>
+            <input id="import-save-file" type="file" accept=".json,application/json" class="hidden" />
+          </div>
 
           <!-- Inline Reset Confirmation (No window.confirm!) -->
           <div class="pt-1">
@@ -645,6 +640,7 @@
       let watchId = null;
       let gpsAnchor = null;
       let deferredInstallPrompt = null;
+      let pwaRegistration = null;
       let audioCtx = null;
       const levelUpQueue = [];
 
@@ -1542,42 +1538,171 @@
       }
 
       // ============================================================
-      // 8. SAFE PWA SETUP (No crashing blob Service Worker!)
+      // 8. OFFLINE APP AND USER-TRIGGERED UPDATES
       // ============================================================
-      function setupSafePWA() {
-        try {
-          const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#7F9A7F"/><rect x="18" y="18" width="156" height="156" rx="34" fill="#FAF5EA"/><text x="96" y="122" font-size="88" text-anchor="middle">🌾</text></svg>`;
-          const iconUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg)}`;
+      function setUpgradeStatus(message) {
+        const status = $('upgrade-status');
+        if (status) status.textContent = message;
+      }
 
-          const appleIcon = document.createElement('link');
-          appleIcon.rel = 'apple-touch-icon';
-          appleIcon.href = iconUrl;
-          document.head.appendChild(appleIcon);
-
-          const manifest = {
-            name: "Wayfarer's Plot",
-            short_name: "Wayfarer",
-            description: "Lo-fi cozy GPS-based farming game.",
-            start_url: ".",
-            display: "standalone",
-            background_color: "#FAF5EA",
-            theme_color: "#7F9A7F",
-            icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }],
+      function requestWorkerMessage(worker, message) {
+        return new Promise((resolve, reject) => {
+          const channel = new MessageChannel();
+          const timeout = window.setTimeout(() => {
+            channel.port1.close();
+            reject(new Error('The offline updater did not respond.'));
+          }, 15000);
+          channel.port1.onmessage = (event) => {
+            window.clearTimeout(timeout);
+            channel.port1.close();
+            resolve(event.data);
           };
-          const manifestLink = document.createElement('link');
-          manifestLink.rel = 'manifest';
-          manifestLink.href = `data:application/manifest+json;charset=utf-8,${encodeURIComponent(JSON.stringify(manifest))}`;
-          document.head.appendChild(manifestLink);
-        } catch (err) {
-          // Safely ignore in restricted iframes
+          try {
+            worker.postMessage(message, [channel.port2]);
+          } catch (error) {
+            window.clearTimeout(timeout);
+            channel.port1.close();
+            reject(error);
+          }
+        });
+      }
+
+      function compareReleaseVersions(left, right) {
+        const versionPattern = /^\d+\.\d+\.\d+$/;
+        if (!versionPattern.test(left) || !versionPattern.test(right)) {
+          throw new Error('The update server returned an invalid version number.');
+        }
+        const leftParts = left.split('.').map(Number);
+        const rightParts = right.split('.').map(Number);
+        for (let i = 0; i < leftParts.length; i += 1) {
+          if (leftParts[i] !== rightParts[i]) return leftParts[i] - rightParts[i];
+        }
+        return 0;
+      }
+
+      async function checkForUpgrade() {
+        const button = $('upgrade-btn');
+        if (!pwaRegistration || !window.isSecureContext || !('serviceWorker' in navigator)) {
+          setUpgradeStatus('Updates need the game opened from HTTPS or localhost.');
+          return;
         }
 
-        window.addEventListener('beforeinstallprompt', (e) => {
+        button.disabled = true;
+        setUpgradeStatus('Checking for an update…');
+        try {
+          const worker = pwaRegistration.active || navigator.serviceWorker.controller;
+          if (!worker) throw new Error('The offline app is not ready yet. Try again in a moment.');
+          const installed = await requestWorkerMessage(worker, { type: 'GET_VERSION' });
+          if (!installed.ok) throw new Error(installed.error || 'Could not read the installed version.');
+
+          let response;
           try {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-          } catch (err) {}
+            response = await fetch(`./update/version.json?check=${Date.now()}`, { cache: 'no-store' });
+          } catch (error) {
+            throw new Error('Cannot connect to the update source. Your offline game is unchanged.');
+          }
+          if (!response.ok) throw new Error('Could not reach the update source. Your offline game is unchanged.');
+          const latest = await response.json();
+          const comparison = compareReleaseVersions(latest.version, installed.version);
+
+          if (comparison === 0) {
+            setUpgradeStatus(`You have the latest version (${installed.version}).`);
+            return;
+          }
+          if (comparison < 0) {
+            throw new Error('The update source is older than the version installed here.');
+          }
+
+          setUpgradeStatus(`Downloading version ${latest.version}…`);
+          const result = await requestWorkerMessage(worker, { type: 'APPLY_UPDATE', manifest: latest });
+          if (!result.ok) throw new Error(result.error || 'The update could not be installed.');
+          saveState();
+          button.dataset.updating = 'true';
+          if ($('app-version')) $('app-version').textContent = `v${latest.version}`;
+          setUpgradeStatus(`Updated to ${latest.version}. Reopening your farm…`);
+          window.setTimeout(() => window.location.reload(), 350);
+        } catch (err) {
+          console.error('Wayfarer update check failed:', err);
+          setUpgradeStatus(err.message || 'Could not check for updates. Your offline game is unchanged.');
+        } finally {
+          if (button && !button.dataset.updating) button.disabled = false;
+        }
+      }
+
+      function setupSafePWA() {
+        window.addEventListener('beforeinstallprompt', (event) => {
+          event.preventDefault();
+          deferredInstallPrompt = event;
         });
+
+        const upgradeButton = $('upgrade-btn');
+        if (location.protocol === 'file:' || !window.isSecureContext || !('serviceWorker' in navigator)) {
+          if ($('app-version')) $('app-version').textContent = 'Local copy';
+          setUpgradeStatus('Offline play works here. Install updates from an HTTPS site or localhost.');
+          if (upgradeButton) upgradeButton.disabled = true;
+          if ($('hdr-install-btn')) {
+            $('hdr-install-btn').disabled = true;
+            $('hdr-install-btn').title = 'Installation requires HTTPS or localhost';
+          }
+          if ($('pouch-install-btn')) {
+            $('pouch-install-btn').disabled = true;
+            $('pouch-install-btn').textContent = 'Install requires HTTPS or localhost';
+          }
+          return;
+        }
+
+        navigator.serviceWorker.getRegistration()
+          .then((registration) => registration || navigator.serviceWorker.register('./service-worker.js'))
+          .then(async (registration) => {
+            pwaRegistration = registration;
+            const readyRegistration = await navigator.serviceWorker.ready;
+            const worker = registration.active || readyRegistration.active;
+            if (!worker) throw new Error('The offline app worker did not become active.');
+            const installed = await requestWorkerMessage(worker, { type: 'GET_VERSION' });
+            if (!installed.ok) throw new Error(installed.error || 'Could not read the installed version.');
+            if ($('app-version')) $('app-version').textContent = `v${installed.version}`;
+            if (upgradeButton) upgradeButton.disabled = false;
+            setUpgradeStatus(`Offline-ready. Update source: ${location.host || 'local server'}.`);
+          })
+          .catch((err) => {
+            console.error('Wayfarer offline setup failed:', err);
+            setUpgradeStatus(`Offline updates could not start: ${err.message}`);
+          });
+      }
+
+      function exportSaveBackup() {
+        const backup = {
+          format: 'wayfarers-plot-save',
+          formatVersion: 1,
+          exportedAt: new Date().toISOString(),
+          save: state,
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `wayfarers-plot-save-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Save backup downloaded.', 'sage');
+      }
+
+      async function importSaveBackup(file) {
+        const backup = JSON.parse(await file.text());
+        const imported = backup && backup.format === 'wayfarers-plot-save' ? backup.save : backup;
+        if (!imported || typeof imported !== 'object' ||
+            !Number.isFinite(imported.level) || !Number.isFinite(imported.coins) ||
+            !imported.seeds || typeof imported.seeds !== 'object' ||
+            !Array.isArray(imported.plots) || imported.plots.length !== 12) {
+          throw new Error('That file is not a valid Wayfarer’s Plot save backup.');
+        }
+        safeWriteStorage(STORAGE_KEY, JSON.stringify(imported));
+        state = loadState();
+        ensureNodes();
+        ensureDailyMissions();
+        saveState();
+        renderAll();
+        showToast('Save backup imported.', 'sage');
       }
 
       async function triggerInstall() {
@@ -1689,6 +1814,24 @@
             saveState();
             renderPouch();
             playChime('tap');
+          });
+        }
+
+        if ($('upgrade-btn')) $('upgrade-btn').addEventListener('click', checkForUpgrade);
+        if ($('export-save-btn')) $('export-save-btn').addEventListener('click', exportSaveBackup);
+        if ($('import-save-btn') && $('import-save-file')) {
+          $('import-save-btn').addEventListener('click', () => $('import-save-file').click());
+          $('import-save-file').addEventListener('change', async (event) => {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            try {
+              await importSaveBackup(file);
+            } catch (err) {
+              console.error('Wayfarer save import failed:', err);
+              showToast(err.message || 'Could not import that save backup.', 'terra');
+            } finally {
+              event.target.value = '';
+            }
           });
         }
 

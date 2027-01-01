@@ -1,7 +1,52 @@
 # Wayfarer's Plot
 
-A cozy, GPS-enabled farming game.
+A cozy, GPS-enabled farming game that keeps its save on the player's device.
 
-Open `wayfarer_s_plot.html` in a browser to play. Progression unlocks crops, tools, and compost through Level 6. Levels beyond 6 continue with the Level 6 XP and coin rewards, but have no additional unlocks configured yet.
+## Play and install
 
-Tool durability and Tool Shed drops are handled in `wayfarer_s_plot_tools.js`. Planting costs 1, 3, 5, or 7 durability by crop tier. The Wood Hoe has 20 durability, the Iron Trowel 30, and the separate Copper Scythe 30 (with a 30% harvest bonus). The Iron Trowel replaces the Wood Hoe; Tool Shed finds do not bypass level unlocks, and duplicates become spares.
+Open `wayfarer_s_plot.html` directly for local offline play. For installation and one-tap upgrades, open the project from an HTTPS host such as GitHub Pages, or from `localhost`. The PWA caches its game files and can then be played offline.
+
+No local server runs during gameplay. After the first install, the game loads its cached files offline; the selected host is used for initial installation and when the player taps **Upgrade**.
+
+The local server is optional; it is only needed to install or update from a local copy. You can stop it after installation—the cached game keeps working offline. To receive a local-server update later, start it again and tap **Upgrade**.
+
+For that optional local source on the same computer, run this in the project folder:
+
+```powershell
+python -m http.server 8000
+```
+
+Then open `http://localhost:8000/wayfarer_s_plot.html`. A server used from another device on a local network must use HTTPS for browser installation and service-worker support.
+
+The installed copy checks for and downloads updates only after the player taps **Upgrade** in the Pouch settings. It updates from the same origin it was installed from: a GitHub Pages copy updates from GitHub Pages, and a copy served by a local server updates from that server. To move between origins, export the save backup from Pouch and import it in the other copy.
+
+## GitHub Pages
+
+The workflow in `.github/workflows/deploy-pages.yml` publishes the `dev` branch. In the repository's **Settings → Pages**, set the build source to **GitHub Actions** once. After that, each push to `dev` publishes the new version. The install URL will be `https://mariosumd.github.io/Wayfarer-s-Plot/wayfarer_s_plot.html`.
+
+## Publishing an update
+
+1. Update the release number and notes in `update/version.json` using `major.minor.patch` format.
+2. Add every runtime file needed by the release to the `assets` list in `update/version.json`.
+3. If styles changed, rebuild `game/wayfarer_s_plot.css` with the Tailwind CSS 3.4.17 standalone CLI (download the matching Windows binary from Tailwind's release page):
+
+   ```powershell
+   .\tailwindcss-windows-x64.exe -c .\game\tailwind.config.js -i .\game\tailwind.input.css -o .\game\wayfarer_s_plot.css --minify
+   ```
+
+   The CLI is a build-time tool and is not needed to play the game.
+4. Publish the changed files to the same origin where players installed the game.
+5. Players tap **Upgrade** when they are ready. The new files are staged in a separate cache and activated together, then the game reloads with the existing save.
+
+Updater metadata and logic are in `update/`; the small root `service-worker.js` shim is required so GitHub Pages can control the root-level game page. Ordinary game releases do not need to change the worker files; keeping them stable prevents the browser from applying a release before the player taps Upgrade.
+
+The Tailwind CSS browser runtime is not used. The generated stylesheet is local, and font fallbacks use fonts already available on the device, so gameplay has no CDN dependency.
+
+## Game systems
+
+Progression unlocks crops, tools, and compost through Level 6. Levels beyond 6 continue with the Level 6 XP and coin rewards, but have no additional unlocks configured yet.
+
+Tool durability and Tool Shed drops are handled in `game/wayfarer_s_plot_tools.js`. Planting costs 1, 3, 5, or 7 durability by crop tier. The Wood Hoe has 20 durability, the Iron Trowel 30, and the separate Copper Scythe 30 (with a 30% harvest bonus). The Iron Trowel replaces the Wood Hoe; Tool Shed finds do not bypass level unlocks, and duplicates become spares.
+
+Tailwind CSS 3.4.17 is compiled into a local stylesheet so the interface does not depend on a CDN while offline. System fonts are used as local fallbacks.
+Third-party license details are in `game/THIRD-PARTY-NOTICES.txt`.

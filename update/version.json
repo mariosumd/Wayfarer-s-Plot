@@ -1,0 +1,13 @@
+{
+  "version": "0.1.1",
+  "releaseNotes": "Initial organized offline-ready release.",
+  "assets": [
+    "./wayfarer_s_plot.html",
+    "./game/wayfarer_s_plot_progression.js",
+    "./game/wayfarer_s_plot_tools.js",
+    "./game/wayfarer_s_plot.css",
+    "./game/icons/wayfarer-plot.svg",
+    "./update/manifest.webmanifest",
+    "./update/version.json"
+  ]
+}

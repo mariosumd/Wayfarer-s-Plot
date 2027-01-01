@@ -1,6 +1,6 @@
 {
-  "version": "0.1.2",
-  "releaseNotes": "Adds a labeled garden plot and a saved dark mode.",
+  "version": "0.1.3",
+  "releaseNotes": "Makes exploration GPS-only and disables marked test tools.",
   "assets": [
     "./wayfarer_s_plot.html",
     "./game/wayfarer_s_plot_progression.js",

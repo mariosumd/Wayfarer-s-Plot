@@ -4,7 +4,7 @@ A cozy, GPS-enabled farming game that keeps its save on the player's device.
 
 ## Play and install
 
-Open `wayfarer_s_plot.html` directly for local offline play. For installation and one-tap upgrades, open the project from an HTTPS host such as GitHub Pages, or from `localhost`. The PWA caches its game files and can then be played offline.
+Open `wayfarer_s_plot.html` directly for local offline play. For installation and one-tap upgrades, serve the project from `localhost` on this computer or from an HTTPS host. The PWA caches its game files and can then be played offline.
 
 No local server runs during gameplay. After the first install, the game loads its cached files offline; the selected host is used for initial installation and when the player taps **Upgrade**.
 
@@ -21,6 +21,8 @@ Then open `http://localhost:8000/wayfarer_s_plot.html`. A server used from anoth
 The installed copy checks for and downloads updates only after the player taps **Upgrade** in the Pouch settings. It updates from the same local server and URL/port it was installed from. To move between origins, export the save backup from Pouch and import it in the other copy.
 
 Use **Dark Mode** in Pouch → Settings & Updates to switch appearance; the preference is saved separately from the farm.
+
+Exploration is GPS-only in this build. Walk Mode and manual spot refresh remain marked as test tools but are disabled; their code is gated by `TEST_TOOLS_ENABLED` in `wayfarer_s_plot.html`.
 
 ## Publishing an update
 

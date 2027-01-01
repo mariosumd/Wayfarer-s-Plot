@@ -349,22 +349,24 @@
       </section>
 
       <!-- ===================================== -->
-      <!-- TAB 2: EXPLORE (GPS + WALK MODE)      -->
+      <!-- TAB 2: EXPLORE (GPS + TEST TOOLS)     -->
       <!-- ===================================== -->
       <section id="view-explore" class="hidden space-y-4">
 
-        <!-- GPS Status & Walk Mode Toggle Card -->
+        <!-- GPS Status & Test Tool Card -->
         <div class="bg-white/85 rounded-3xl p-3.5 border border-parchment shadow-cozy-sm flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span id="gps-dot" class="w-2.5 h-2.5 rounded-full bg-honey shrink-0"></span>
-              <span id="gps-status-text" class="text-xs font-extrabold text-ink truncate">Walk Mode Active</span>
+              <span id="gps-status-text" class="text-xs font-extrabold text-ink truncate">GPS not started</span>
             </div>
-            <p id="gps-coords-text" class="text-[11px] font-semibold text-ink-soft mt-0.5 truncate">Tap radar or use arrows to wander</p>
+            <p id="gps-coords-text" class="text-[11px] font-semibold text-ink-soft mt-0.5 truncate">Use GPS to find nearby forage</p>
           </div>
-          <button id="walk-sim-toggle" type="button"
-            class="cozy-press shrink-0 px-3 py-1.5 rounded-2xl text-xs font-extrabold border-2 transition-all bg-terracotta text-white border-terra-dark shadow-cozy-sm">
-            Walk Mode: ON
+          <button id="walk-sim-toggle" type="button" disabled
+            aria-label="Walk Mode test tool, disabled in GPS-only builds"
+            title="Test tool unavailable in this GPS-only build"
+            class="cozy-press shrink-0 px-3 py-1.5 rounded-2xl text-[10px] font-extrabold border-2 transition-all bg-parchment text-ink-soft border-sand shadow-cozy-sm disabled:opacity-50">
+            🧪 Walk Mode · Test
           </button>
         </div>
 
@@ -377,14 +379,14 @@
 
           <!-- Responsive Radar Container -->
           <div class="relative w-full aspect-square max-w-[320px] mx-auto rounded-full overflow-hidden border-4 border-sage/30 bg-sage-light/70 shadow-inner">
-            <canvas id="radar-canvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+            <canvas id="radar-canvas" class="w-full h-full block touch-none"></canvas>
             <!-- Compass North Marker -->
             <span class="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-sage-dark bg-cream/90 px-1.5 rounded-full border border-sage/20">N</span>
           </div>
 
-          <!-- Tap to Walk D-Pad Controls -->
-          <div id="walk-sim-controls" class="pt-1 flex flex-col items-center gap-1.5">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-ink-soft">Tap to walk or use arrows</span>
+          <!-- Test-only manual movement controls -->
+          <div id="walk-sim-controls" class="hidden pt-1 flex flex-col items-center gap-1.5">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-ink-soft">Test movement controls</span>
             <div class="flex items-center gap-2">
               <button type="button" data-dir="W" class="sim-dir-btn cozy-press w-11 h-11 rounded-2xl bg-parchment border border-sand font-extrabold text-ink text-base shadow-cozy-sm">←</button>
               <div class="flex flex-col gap-1.5">
@@ -400,9 +402,10 @@
               class="cozy-press flex-1 py-2 rounded-2xl bg-sage-light border border-sage/30 text-sage-dark font-extrabold text-xs">
               📡 Use Real GPS
             </button>
-            <button id="respawn-nodes-btn" type="button"
-              class="cozy-press flex-1 py-2 rounded-2xl bg-parchment border border-sand text-ink font-extrabold text-xs">
-              🔄 Refresh Spots
+            <button id="respawn-nodes-btn" type="button" disabled
+              title="Test tool unavailable in this GPS-only build"
+              class="cozy-press flex-1 py-2 rounded-2xl bg-parchment border border-sand text-ink font-extrabold text-xs disabled:opacity-50">
+              🧪 Refresh · Test
             </button>
           </div>
         </div>
@@ -681,6 +684,7 @@
 
       const COLLECT_RADIUS_M = 28;
       const RADAR_RANGE_M = 120;
+      const TEST_TOOLS_ENABLED = false;
 
       function createDefaultState() {
         const plots = [];
@@ -713,7 +717,7 @@
           },
           plots,
           soundOn: true,
-          walkSim: true,
+          walkSim: TEST_TOOLS_ENABLED,
           // Local meter coordinates relative to anchor (for crisp radar)
           playerOffset: { x: 0, y: 0 },
           nodes: [],
@@ -758,6 +762,7 @@
             toolInventory,
             fertilizers,
             stats: { ...def.stats, ...(parsed.stats || {}) },
+            walkSim: TEST_TOOLS_ENABLED && Boolean(parsed.walkSim),
             playerOffset: parsed.playerOffset || { x: 0, y: 0 },
             plots: Array.isArray(parsed.plots) && parsed.plots.length === 12 ? parsed.plots : def.plots,
             nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
@@ -1135,6 +1140,9 @@
         const txt = $('gps-status-text');
         const coordsTxt = $('gps-coords-text');
         if (!navigator.geolocation) {
+          if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-terracotta shrink-0';
+          if (txt) txt.textContent = 'GPS not supported on this device';
+          if (coordsTxt) coordsTxt.textContent = 'Location is required to find forage';
           showToast('GPS not supported on this device/browser.', 'terra');
           return;
         }
@@ -1173,23 +1181,48 @@
             },
             () => {
               if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-terracotta shrink-0';
-              if (txt) txt.textContent = 'GPS unavailable — Walk Mode ON';
-              state.walkSim = true;
+              if (txt) txt.textContent = TEST_TOOLS_ENABLED
+                ? 'GPS unavailable — Walk Mode ON'
+                : 'GPS unavailable — location required';
+              if (coordsTxt) coordsTxt.textContent = 'Allow location access and try again';
+              state.walkSim = TEST_TOOLS_ENABLED;
               updateWalkSimButton();
-              showToast('GPS unavailable. Tap to Walk mode turned ON.', 'terra');
+              showToast(TEST_TOOLS_ENABLED
+                ? 'GPS unavailable. Tap to Walk mode turned ON.'
+                : 'GPS unavailable. Allow location access to forage.', 'terra');
             },
             { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
           );
         } catch (err) {
-          state.walkSim = true;
+          state.walkSim = TEST_TOOLS_ENABLED;
           updateWalkSimButton();
+          if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-terracotta shrink-0';
+          if (txt) txt.textContent = 'GPS could not start — check location access';
+          if (coordsTxt) coordsTxt.textContent = 'Location is required to find forage';
+          const message = err && err.message ? err.message : 'The browser rejected the GPS request.';
+          showToast(`Could not start GPS: ${message}`, 'terra');
         }
       }
 
       function updateWalkSimButton() {
         const btn = $('walk-sim-toggle');
         const ctrl = $('walk-sim-controls');
+        const refreshButton = $('respawn-nodes-btn');
+        if (refreshButton) refreshButton.disabled = !TEST_TOOLS_ENABLED;
+
+        if (!TEST_TOOLS_ENABLED) {
+          if (btn) {
+            btn.disabled = true;
+            btn.setAttribute('aria-label', 'Walk Mode test tool, disabled in GPS-only builds');
+            btn.textContent = '🧪 Walk Mode · Test';
+          }
+          if (ctrl) ctrl.classList.add('hidden');
+          return;
+        }
+
         if (btn) {
+          btn.disabled = false;
+          btn.setAttribute('aria-label', 'Walk Mode test tool');
           if (state.walkSim) {
             btn.textContent = 'Walk Mode: ON';
             btn.className = 'cozy-press shrink-0 px-3 py-1.5 rounded-2xl text-xs font-extrabold border-2 transition-all bg-terracotta text-white border-terra-dark shadow-cozy-sm';
@@ -1199,6 +1232,7 @@
           }
         }
         if (ctrl) {
+          ctrl.classList.remove('hidden');
           ctrl.classList.toggle('opacity-50', !state.walkSim);
         }
       }
@@ -1549,9 +1583,9 @@
                   <div class="text-[11px] font-bold ${inRange ? 'text-sage-dark' : 'text-ink-soft'}">${Math.round(node.dist)}m away</div>
                 </div>
               </div>
-              <button type="button" data-collect="${node.id}"
-                class="collect-btn cozy-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold ${inRange ? 'bg-honey text-ink shadow-cozy-sm' : 'bg-parchment text-ink-soft'}">
-                ${inRange ? 'Collect!' : 'Closer'}
+              <button type="button" data-collect="${node.id}" ${inRange ? '' : 'disabled'}
+                class="collect-btn cozy-press shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold disabled:opacity-50 ${inRange ? 'bg-honey text-ink shadow-cozy-sm' : 'bg-parchment text-ink-soft'}">
+                ${inRange ? 'Collect!' : 'Walk closer'}
               </button>
             </div>
           `;
@@ -1916,7 +1950,7 @@
         }
 
         // Walk Sim toggle & controls
-        if ($('walk-sim-toggle')) {
+        if (TEST_TOOLS_ENABLED && $('walk-sim-toggle')) {
           $('walk-sim-toggle').addEventListener('click', () => {
             state.walkSim = !state.walkSim;
             playChime('tap');
@@ -1926,7 +1960,7 @@
         }
 
         if ($('gps-enable-btn')) $('gps-enable-btn').addEventListener('click', startRealGPS);
-        if ($('respawn-nodes-btn')) {
+        if (TEST_TOOLS_ENABLED && $('respawn-nodes-btn')) {
           $('respawn-nodes-btn').addEventListener('click', () => {
             spawnNodes();
             playChime('forage');
@@ -1935,7 +1969,7 @@
           });
         }
 
-        document.querySelectorAll('.sim-dir-btn').forEach((btn) => {
+        if (TEST_TOOLS_ENABLED) document.querySelectorAll('.sim-dir-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             if (!state.walkSim) {
               showToast('Turn Walk Mode ON to step with arrows.', 'terra');
@@ -1953,7 +1987,7 @@
 
         // Tap anywhere on the radar to walk there in Walk Mode
         const radar = $('radar-canvas');
-        if (radar) {
+        if (TEST_TOOLS_ENABLED && radar) {
           radar.addEventListener('click', (e) => {
             if (!state.walkSim) {
               showToast('Walk Mode is OFF — use real GPS or toggle it ON.', 'terra');

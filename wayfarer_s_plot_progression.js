@@ -11,7 +11,7 @@
       name: 'Wood Hoe',
       emoji: '🪵',
       tier: 1,
-      coinBonus: 0,
+      role: 'planting',
       desc: 'Starter hoe for basic soil.',
     },
     iron_trowel: {
@@ -19,16 +19,17 @@
       name: 'Iron Trowel',
       emoji: '🛠️',
       tier: 2,
-      coinBonus: 0.15,
-      desc: 'Required for delicate & deep-root crops.',
+      role: 'planting',
+      desc: 'Replaces Wood Hoe and works with deeper-root crops.',
     },
     copper_scythe: {
       id: 'copper_scythe',
       name: 'Copper Scythe',
       emoji: '⛏️',
       tier: 3,
+      role: 'harvesting',
       coinBonus: 0.3,
-      desc: 'Bonus yield & faster harvesting.',
+      desc: 'Adds a harvest bonus while it has durability.',
     },
   };
 
@@ -70,7 +71,7 @@
       unlocksCrops: [],
       unlocksTools: ['iron_trowel'],
       unlocksFertilizers: [],
-      note: 'Iron Trowel unlocked for deeper roots.',
+      note: 'Iron Trowel replaces Wood Hoe for every crop.',
     },
     4: {
       xpToNext: 180,
@@ -164,10 +165,14 @@
     }
 
     const req = CROP_REQUIREMENTS[cropKey] || { requiredTool: 'wood_hoe', requiredFertilizer: null, season: 'any' };
-    const ownedTools = new Set(state.tools || getUnlockedTools(state.level));
-    if (req.requiredTool && !ownedTools.has(req.requiredTool)) {
-      const toolMeta = TOOLS[req.requiredTool];
-      return { ok: false, reason: `Needs ${toolMeta ? toolMeta.name : req.requiredTool}.` };
+    if (req.requiredTool) {
+      const toolCheck = global.WayfarerTools
+        ? global.WayfarerTools.canPlantCrop(state.toolInventory, req.requiredTool)
+        : {
+          ok: (state.tools || getUnlockedTools(state.level)).includes(req.requiredTool),
+          reason: `Needs ${TOOLS[req.requiredTool] ? TOOLS[req.requiredTool].name : req.requiredTool}.`,
+        };
+      if (!toolCheck.ok) return toolCheck;
     }
 
     if (req.requiredFertilizer) {

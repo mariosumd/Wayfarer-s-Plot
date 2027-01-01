@@ -15,6 +15,7 @@
 
   <!-- Leveling & Progression Config (Levels 1-6) -->
   <script src="./wayfarer_s_plot_progression.js"></script>
+  <script src="./wayfarer_s_plot_tools.js"></script>
 
   <!-- Google Fonts: Quicksand & Nunito for warm lo-fi cozy legibility -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -375,17 +376,24 @@
             </div>
             <div class="bg-parchment/60 rounded-2xl p-2.5 border border-sand">
               <div class="text-[10px] font-extrabold uppercase text-ink-soft">Watering Can</div>
-              <div class="text-sm font-extrabold text-ink mt-1" id="stat-can">Lv. 1 (10 max)</div>
+              <div class="text-sm font-extrabold text-ink mt-1" id="stat-can">10 max</div>
             </div>
             <div class="bg-parchment/60 rounded-2xl p-2.5 border border-sand">
-              <div class="text-[10px] font-extrabold uppercase text-ink-soft">Copper Hoe</div>
-              <div class="text-sm font-extrabold text-ink mt-1" id="stat-hoe">Lv. 1 (+0% coins)</div>
+              <div class="text-[10px] font-extrabold uppercase text-ink-soft">Tools in Pouch</div>
+              <div class="text-sm font-extrabold text-ink mt-1" id="stat-tool-count">1 active</div>
             </div>
             <div class="bg-parchment/60 rounded-2xl p-2.5 border border-sand">
               <div class="text-[10px] font-extrabold uppercase text-ink-soft">Lifetime Stats</div>
               <div class="text-[11px] font-extrabold text-ink mt-1">
                 <span id="stat-harvested">0</span> crops · <span id="stat-walked">0</span>m walked
               </div>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-ink-soft mb-1.5">Tools & Durability</div>
+            <div id="pouch-tools-list" class="space-y-2">
+              <!-- Dynamically rendered -->
             </div>
           </div>
 
@@ -558,10 +566,8 @@
           xp: 0,
           water: 8,
           maxWater: 10,
-          canLevel: 1,
-          hoeLevel: 1,
           deeds: 0,
-          tools: ['wood_hoe'],
+          toolInventory: window.WayfarerTools.createInventory(),
           fertilizers: { compost: 0 },
           selectedSeed: 'sunwheat',
           seeds: {
@@ -595,11 +601,15 @@
           const parsed = JSON.parse(raw);
           const def = createDefaultState();
           const progression = window.WayfarerProgression;
-          const tools = Array.from(new Set([
-            ...def.tools,
-            ...(Array.isArray(parsed.tools) ? parsed.tools : []),
-            ...(progression ? progression.getUnlockedTools(parsed.level || def.level) : []),
-          ]));
+          const savedState = { ...parsed };
+          delete savedState.tools;
+          delete savedState.hoeLevel;
+          delete savedState.canLevel;
+          const toolInventory = window.WayfarerTools.normalizeInventory(
+            parsed.toolInventory,
+            parsed.tools,
+            parsed.level || def.level
+          );
           const fertilizers = { ...def.fertilizers, ...(parsed.fertilizers || {}) };
           if (progression) {
             progression.getUnlockedFertilizers(parsed.level || def.level).forEach((key) => {
@@ -608,9 +618,9 @@
           }
           return {
             ...def,
-            ...parsed,
+            ...savedState,
             seeds: { ...def.seeds, ...(parsed.seeds || {}) },
-            tools,
+            toolInventory,
             fertilizers,
             stats: { ...def.stats, ...(parsed.stats || {}) },
             playerOffset: parsed.playerOffset || { x: 0, y: 0 },
@@ -710,7 +720,9 @@
           const bonus = cfg ? cfg.levelUpCoins : 20;
           state.coins += bonus;
           if (cfg) {
-            state.tools = Array.from(new Set([...(state.tools || []), ...(cfg.unlocksTools || [])]));
+            (cfg.unlocksTools || []).forEach((tool) => {
+              window.WayfarerTools.unlockTool(state.toolInventory, tool);
+            });
             (cfg.unlocksFertilizers || []).forEach((f) => {
               state.fertilizers[f] = (state.fertilizers[f] || 0) + 2;
             });
@@ -926,14 +938,14 @@
           state.deeds += 1;
           showToast('📜 Found a Land Deed! Unlock a plot on your farm.', 'honey');
         } else if (node.type === 'tools') {
-          if (Math.random() > 0.5) {
-            state.canLevel += 1;
-            state.maxWater += 3;
-            state.water = state.maxWater;
-            showToast(`💧 Upgraded Watering Can (Max ${state.maxWater})!`, 'sky');
+          const drop = window.WayfarerTools.findTool(state.toolInventory, state.level);
+          const tool = drop && window.WayfarerProgression.TOOLS[drop.id];
+          if (!drop || !tool) {
+            showToast('No tools are available to find yet.', 'terra');
+          } else if (drop.kind === 'spare') {
+            showToast(`🧰 Spare ${tool.name} added to your pouch!`, 'terra');
           } else {
-            state.hoeLevel += 1;
-            showToast(`⛏️ Upgraded Copper Hoe (+${(state.hoeLevel - 1) * 15}% coins)!`, 'terra');
+            showToast(`🧰 ${tool.name} equipped!`, 'terra');
           }
         }
 
@@ -1171,12 +1183,25 @@
             showToast(`No ${CROPS[seedKey]?.name || 'selected'} seeds left! Explore to find more.`, 'terra');
             return;
           }
+          const toolUse = window.WayfarerTools.useForPlanting(state.toolInventory, seedKey);
+          if (!toolUse.ok) {
+            showToast(toolUse.reason, 'terra');
+            return;
+          }
           state.seeds[seedKey] -= 1;
           plot.crop = seedKey;
           plot.plantedAt = Date.now();
           plot.watered = false;
           playChime('plant');
-          showToast(`Planted ${CROPS[seedKey].name}!`, 'sage');
+          let plantMessage = `Planted ${CROPS[seedKey].name}!`;
+          if (toolUse.broken) {
+            const brokenTool = window.WayfarerProgression.TOOLS[toolUse.brokenToolId];
+            const replacement = toolUse.replacementToolId
+              ? ' A spare is equipped.'
+              : ' Find a Tool Shed for a replacement.';
+            plantMessage += ` ${brokenTool.name} broke.${replacement}`;
+          }
+          showToast(plantMessage, 'sage');
           trackMission('plant', 1);
           saveState();
           renderAll();
@@ -1189,7 +1214,8 @@
 
         // Ready -> Harvest
         if (elapsed >= needed) {
-          const bonusMult = 1 + (state.hoeLevel - 1) * 0.15;
+          const toolUse = window.WayfarerTools.useForHarvest(state.toolInventory);
+          const bonusMult = 1 + toolUse.bonus;
           const earned = Math.round(crop.value * bonusMult);
           state.coins += earned;
           state.stats.harvested += 1;
@@ -1198,7 +1224,15 @@
           plot.watered = false;
           addXp(15);
           playChime('harvest');
-          showToast(`Harvested ${crop.readyEmoji} ${crop.name}! +${earned}🪙`, 'honey');
+          let harvestMessage = `Harvested ${crop.readyEmoji} ${crop.name}! +${earned}🪙`;
+          if (toolUse.broken) {
+            const brokenTool = window.WayfarerProgression.TOOLS[toolUse.brokenToolId];
+            const replacement = toolUse.replacementToolId
+              ? ' A spare is equipped.'
+              : ' Find a Tool Shed for a replacement.';
+            harvestMessage += ` ${brokenTool.name} broke.${replacement}`;
+          }
+          showToast(harvestMessage, 'honey');
           trackMission('harvest', 1);
           trackMission('coins', earned);
           saveState();
@@ -1242,17 +1276,19 @@
         const bar = $('seed-bar');
         if (!bar) return;
         const activeCrop = CROPS[state.selectedSeed] || CROPS.moonberry;
-        if ($('active-seed-label')) $('active-seed-label').textContent = `Selected: ${activeCrop.name}`;
+        const activeWear = window.WayfarerTools.PLANTING_WEAR[state.selectedSeed] || 1;
+        if ($('active-seed-label')) $('active-seed-label').textContent = `Selected: ${activeCrop.name} · ${activeWear} wear`;
 
         bar.innerHTML = CROP_KEYS.map((key) => {
           const c = CROPS[key];
           const qty = state.seeds[key] || 0;
           const active = state.selectedSeed === key;
+          const wear = window.WayfarerTools.PLANTING_WEAR[key] || 1;
           const unlocked = window.WayfarerProgression
             ? window.WayfarerProgression.getUnlockedCrops(state.level).includes(key)
             : true;
           return `
-            <button type="button" data-seed="${key}"
+            <button type="button" data-seed="${key}" title="Uses ${wear} durability when planted"
               class="seed-pick-btn cozy-press shrink-0 px-3 py-2 rounded-2xl border-2 flex items-center gap-1.5 text-xs font-extrabold transition-all ${active ? 'bg-sage text-white border-sage-dark shadow-cozy-sm' : unlocked ? 'bg-white/90 text-ink border-parchment' : 'bg-parchment/60 text-ink-soft/70 border-sand'}">
               <span>${unlocked ? c.readyEmoji : '🔒'}</span>
               <span>${c.name}</span>
@@ -1419,12 +1455,45 @@
 
       function renderPouch() {
         if ($('stat-deeds')) $('stat-deeds').textContent = state.deeds;
-        if ($('stat-can')) $('stat-can').textContent = `Lv. ${state.canLevel} (${state.maxWater} max)`;
-        if ($('stat-hoe')) $('stat-hoe').textContent = `Lv. ${state.hoeLevel} (+${(state.hoeLevel - 1) * 15}% coins)`;
+        if ($('stat-can')) $('stat-can').textContent = `${state.maxWater} max`;
         if ($('stat-harvested')) $('stat-harvested').textContent = state.stats.harvested;
         if ($('stat-walked')) $('stat-walked').textContent = state.stats.walkedM;
         if ($('sound-icon')) $('sound-icon').textContent = state.soundOn ? '🔊' : '🔇';
         if ($('sound-label')) $('sound-label').textContent = state.soundOn ? 'ON' : 'OFF';
+
+        const inventory = state.toolInventory;
+        const activeToolCount = Number(!!inventory.planting) + Number(!!inventory.harvesting);
+        if ($('stat-tool-count')) {
+          const spareCount = inventory.spares.length;
+          $('stat-tool-count').textContent = `${activeToolCount} active${spareCount ? ` · ${spareCount} spare` : ''}`;
+        }
+        const toolsEl = $('pouch-tools-list');
+        if (toolsEl) {
+          toolsEl.innerHTML = window.WayfarerTools.getDisplayRows(inventory, state.level).map((row) => {
+            if (!row.durability) {
+              return `
+                <div class="rounded-2xl border border-terracotta/30 bg-terracotta/10 p-2.5">
+                  <div class="text-xs font-extrabold text-ink">${row.emoji} ${row.label}: ${row.name}</div>
+                  <div class="mt-0.5 text-[10px] font-semibold text-ink-soft">${row.status}</div>
+                </div>
+              `;
+            }
+            const pct = Math.round((row.durability / row.maxDurability) * 100);
+            return `
+              <div class="rounded-2xl border border-parchment bg-parchment/40 p-2.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-extrabold text-ink">${row.emoji} ${row.label}: ${row.name}</span>
+                  <span class="shrink-0 font-bold text-ink-soft">${row.durability}/${row.maxDurability}</span>
+                </div>
+                <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/80" role="progressbar"
+                  aria-label="${row.label} ${row.name} durability" aria-valuemin="0"
+                  aria-valuemax="${row.maxDurability}" aria-valuenow="${row.durability}">
+                  <div class="h-full rounded-full bg-sage" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
 
         const seedsEl = $('pouch-seeds-list');
         if (seedsEl) {

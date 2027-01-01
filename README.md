@@ -4,9 +4,9 @@ A cozy, GPS-enabled farming game that keeps its save on the player's device.
 
 ## Play and install
 
-Open `wayfarer_s_plot.html` directly for local offline play. For installation and one-tap upgrades, serve the project from `localhost` on this computer or from an HTTPS host. The PWA caches its game files and can then be played offline.
+Open `wayfarer_s_plot.html` directly for local offline play. For installation and one-tap upgrades, open the game from its GitHub Pages URL. GitHub Pages hosts the release files, and the PWA caches them for offline play.
 
-No local server runs during gameplay. After the first install, the game loads its cached files offline; the selected host is used for initial installation and when the player taps **Upgrade**.
+No server runs during gameplay. After the first install, the game loads its cached files offline; the GitHub Pages URL is used for installation and when the player taps **Upgrade**.
 
 The local server is optional; it is only needed to install or update from a local copy. You can stop it after installation—the cached game keeps working offline. To receive a local-server update later, start it again and tap **Upgrade**.
 
@@ -18,13 +18,13 @@ python -m http.server 8000
 
 Then open `http://localhost:8000/wayfarer_s_plot.html`. A server used from another device on a local network must use HTTPS for browser installation and service-worker support.
 
-The installed copy checks for and downloads updates only after the player taps **Upgrade** in the Pouch settings. It updates from the same local server and URL/port it was installed from. To move between origins, export the save backup from Pouch and import it in the other copy.
+The installed copy checks for and downloads updates only after the player taps **Upgrade** in the Pouch settings. A GitHub Pages install downloads updates from the same GitHub Pages project URL it was installed from. To move between origins, export the save backup from Pouch and import it in the other copy.
 
 Use **Dark Mode** in Pouch → Settings & Updates to switch appearance; the preference is saved separately from the farm.
 
-Exploration is GPS-only in this build. Walk Mode and manual spot refresh remain marked as test tools but are disabled; their code is gated by `TEST_TOOLS_ENABLED` in `wayfarer_s_plot.html`.
+Exploration is GPS-only in this build. The radar shows 15 forage spots across 250 meters, refreshes to 15 when fewer than 7 remain nearby, and allows collection within 50 meters. Tap a radar spot to see its type and distance. Walk Mode and manual spot refresh remain marked as test tools but are disabled; their code is gated by `TEST_TOOLS_ENABLED` in `wayfarer_s_plot.html`.
 
-## Publishing an update
+## Publishing an update through GitHub Pages
 
 1. Update the release number and notes in `update/version.json` using `major.minor.patch` format.
 2. Add every runtime file needed by the release to the `assets` list in `update/version.json`.
@@ -35,10 +35,10 @@ Exploration is GPS-only in this build. Walk Mode and manual spot refresh remain 
    ```
 
    The CLI is a build-time tool and is not needed to play the game.
-4. Put the changed files in the project folder served by the same local server and URL/port used when the game was installed.
-5. Start the local server, then tap **Upgrade** in the installed game when ready. The new files are staged in a separate cache and activated together, then the game reloads with the existing save. Stop the server afterward; the cached game remains playable offline.
+4. Publish the changed files to the GitHub Pages source for this project and wait for the Pages site to update.
+5. Tap **Upgrade** in the installed game when the Pages update is ready. The new files are staged in a separate cache and activated together, then the game reloads with the existing save. The cached game remains playable offline.
 
-Opening the HTML directly as a local file supports offline gameplay but not self-updates. To use **Upgrade**, first open and install the game from `http://localhost:8000/wayfarer_s_plot.html` as described above. Pushing to GitHub does not publish or deploy the game.
+Opening the HTML directly as a local file supports offline gameplay but not self-updates. To use **Upgrade**, install the game from its GitHub Pages URL. Pushing to GitHub updates the hosted game after the GitHub Pages source has been published; the installed game downloads that release when the player taps **Upgrade**.
 
 Updater metadata and logic are in `update/`; the small root `service-worker.js` shim is required so the service worker can control the root-level game page. Ordinary game releases do not need to change the worker files; keeping them stable prevents the browser from applying a release before the player taps Upgrade.
 

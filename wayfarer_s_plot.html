@@ -380,10 +380,15 @@
           <!-- Responsive Radar Container -->
           <div class="relative w-full aspect-square max-w-[320px] mx-auto rounded-full overflow-hidden border-4 border-sage/30 bg-sage-light/70 shadow-inner">
             <canvas id="radar-canvas" class="w-full h-full block touch-none"></canvas>
+            <div id="radar-tooltip" class="hidden pointer-events-auto absolute z-30 -translate-x-1/2 rounded-2xl bg-ink text-cream px-2.5 py-1.5 shadow-cozy-sm text-center" style="background-color:#3C352C;color:#FAF5EA" role="status" aria-live="polite">
+              <div id="radar-tooltip-label" class="text-[10px] font-extrabold whitespace-nowrap"></div>
+              <div id="radar-tooltip-distance" class="text-[9px] font-semibold text-cream opacity-75 whitespace-nowrap"></div>
+              <button id="radar-tooltip-collect" type="button" class="hidden cozy-press mt-1 px-2 py-0.5 rounded-xl bg-honey text-ink text-[10px] font-extrabold">Collect</button>
+            </div>
             <!-- Compass North Marker -->
             <span class="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-sage-dark bg-cream/90 px-1.5 rounded-full border border-sage/20">N</span>
           </div>
-          <p class="text-[10px] font-semibold text-ink-soft text-center">The arrow points where you are facing or walking.</p>
+          <p class="text-[10px] font-semibold text-ink-soft text-center">Dashed ring: 50m pickup range. Tap a spot to see what it is.</p>
 
           <!-- Test-only manual movement controls -->
           <div id="walk-sim-controls" class="hidden pt-1 flex flex-col items-center gap-1.5">
@@ -714,10 +719,14 @@
         deed:   { label: 'Land Deed',   emoji: '📜', color: '#E8B85C' },
       };
 
-      const COLLECT_RADIUS_M = 28;
+      const COLLECT_RADIUS_M = 50;
       const RADAR_RANGE_M = 250;
+      const NODE_POPULATION = 15;
+      const NODE_REFRESH_THRESHOLD = 7;
+      const NODE_TYPE_CYCLE = ['seeds', 'seeds', 'water', 'tools', 'deed'];
       const TEST_TOOLS_ENABLED = false;
       let directionHeading = null;
+      let radarHitTargets = [];
 
       function createDefaultState() {
         const plots = [];
@@ -1094,19 +1103,23 @@
       // 5. EXPLORE NODES & RADAR
       // ============================================================
       function spawnNodes() {
-        const types = ['seeds', 'seeds', 'water', 'tools', 'deed'];
-        state.nodes = types.map((type, idx) => {
-          const angle = Math.random() * Math.PI * 2;
-          const dist = 34 + Math.random() * (RADAR_RANGE_M - 34);
-          return {
-            id: `n_${Date.now()}_${idx}`,
-            type,
-            x: state.playerOffset.x + Math.cos(angle) * dist,
-            y: state.playerOffset.y + Math.sin(angle) * dist,
-            collected: false,
-          };
+        state.nodes = Array.from({ length: NODE_POPULATION }, (_, index) => {
+          return createNode(NODE_TYPE_CYCLE[index % NODE_TYPE_CYCLE.length], index);
         });
         saveState();
+      }
+
+      function createNode(type, index) {
+        const angle = Math.random() * Math.PI * 2;
+        // Square-root radius keeps markers evenly spread across the radar area.
+        const dist = Math.sqrt(Math.random()) * RADAR_RANGE_M;
+        return {
+          id: `n_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 8)}`,
+          type,
+          x: state.playerOffset.x + Math.cos(angle) * dist,
+          y: state.playerOffset.y + Math.sin(angle) * dist,
+          collected: false,
+        };
       }
 
       function refreshNearbyNodes() {
@@ -1114,20 +1127,14 @@
         const nearby = activeNodes
           .filter((node) => !node.collected && distToNode(node) <= RADAR_RANGE_M);
         const retainedCount = nearby.length;
-        const types = ['seeds', 'seeds', 'water', 'tools', 'deed'];
-        while (nearby.length < types.length) {
-          const type = types[nearby.length];
-          const angle = Math.random() * Math.PI * 2;
-          const dist = 34 + Math.random() * (RADAR_RANGE_M - 34);
-          nearby.push({
-            id: `n_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-            type,
-            x: state.playerOffset.x + Math.cos(angle) * dist,
-            y: state.playerOffset.y + Math.sin(angle) * dist,
-            collected: false,
-          });
+        const shouldRefresh = retainedCount < NODE_REFRESH_THRESHOLD;
+        if (shouldRefresh) {
+          while (nearby.length < NODE_POPULATION) {
+            const type = NODE_TYPE_CYCLE[nearby.length % NODE_TYPE_CYCLE.length];
+            nearby.push(createNode(type, nearby.length));
+          }
         }
-        if (retainedCount !== activeNodes.length || activeNodes.length !== types.length) {
+        if (retainedCount !== activeNodes.length || shouldRefresh) {
           state.nodes = nearby;
           saveState();
         }
@@ -1336,6 +1343,7 @@
       function drawRadar() {
         const canvas = $('radar-canvas');
         if (!canvas) return;
+        radarHitTargets = [];
         const rect = canvas.getBoundingClientRect();
         const size = Math.max(180, Math.floor(rect.width || 280));
         const dpr = window.devicePixelRatio || 1;
@@ -1404,6 +1412,7 @@
 
           const meta = NODE_TYPES[node.type] || NODE_TYPES.seeds;
           const inRange = dist <= COLLECT_RADIUS_M;
+          radarHitTargets.push({ id: node.id, type: node.type, x: px, y: py, dist });
 
           ctx.fillStyle = inRange ? '#E8B85C' : '#FFFFFF';
           ctx.strokeStyle = meta.color;
@@ -1443,6 +1452,56 @@
         }
 
         ctx.restore();
+      }
+
+      function hideRadarTooltip() {
+        const tooltip = $('radar-tooltip');
+        if (tooltip) tooltip.classList.add('hidden');
+      }
+
+      function showRadarTooltip(target, canvas) {
+        const tooltip = $('radar-tooltip');
+        const label = $('radar-tooltip-label');
+        const distance = $('radar-tooltip-distance');
+        const collectButton = $('radar-tooltip-collect');
+        const container = canvas && canvas.parentElement;
+        if (!tooltip || !label || !distance || !collectButton || !container) return;
+
+        const meta = NODE_TYPES[target.type] || NODE_TYPES.seeds;
+        const canvasRect = canvas.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const x = canvasRect.left - containerRect.left + target.x;
+        const y = canvasRect.top - containerRect.top + target.y;
+        label.textContent = meta.label;
+        distance.textContent = `${Math.round(target.dist)}m away`;
+        tooltip.style.left = `${Math.max(58, Math.min(containerRect.width - 58, x))}px`;
+        tooltip.style.top = `${Math.max(24, Math.min(containerRect.height - 52, y + 15))}px`;
+        collectButton.classList.toggle('hidden', target.dist > COLLECT_RADIUS_M);
+        collectButton.onclick = () => {
+          hideRadarTooltip();
+          collectNode(target.id);
+        };
+        tooltip.classList.remove('hidden');
+      }
+
+      function handleRadarTap(event) {
+        const canvas = $('radar-canvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const target = radarHitTargets
+          .map((node) => ({ ...node, hitDistance: Math.hypot(node.x - x, node.y - y) }))
+          .filter((node) => node.hitDistance <= 24)
+          .sort((a, b) => a.hitDistance - b.hitDistance)[0];
+
+        if (target) {
+          event.radarMarkerHandled = true;
+          showRadarTooltip(target, canvas);
+          return;
+        }
+
+        hideRadarTooltip();
       }
 
       // ============================================================
@@ -2118,8 +2177,20 @@
 
         // Tap anywhere on the radar to walk there in Walk Mode
         const radar = $('radar-canvas');
+        if (radar) {
+          radar.addEventListener('click', handleRadarTap);
+          radar.addEventListener('pointermove', (event) => {
+            const rect = radar.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            radar.style.cursor = radarHitTargets.some((node) => Math.hypot(node.x - x, node.y - y) <= 24)
+              ? 'pointer'
+              : '';
+          });
+        }
         if (TEST_TOOLS_ENABLED && radar) {
           radar.addEventListener('click', (e) => {
+            if (e.radarMarkerHandled) return;
             if (!state.walkSim) {
               showToast('Walk Mode is OFF — use real GPS or toggle it ON.', 'terra');
               return;

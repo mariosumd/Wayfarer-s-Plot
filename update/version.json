@@ -1,6 +1,6 @@
 {
-  "version": "0.1.4",
-  "releaseNotes": "Extends crop and tool progression to Level 50 and improves the live GPS radar.",
+  "version": "0.1.5",
+  "releaseNotes": "Expands the radar to 15 spots, adds 50m pickups, and refreshes the map as you walk.",
   "assets": [
     "./wayfarer_s_plot.html",
     "./game/wayfarer_s_plot_progression.js",

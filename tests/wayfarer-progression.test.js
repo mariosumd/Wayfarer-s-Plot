@@ -29,6 +29,25 @@ test('progression has a valid XP config for every level through 50', () => {
   }
 });
 
+test('watering can capacity increases by two every five levels', () => {
+  const { WayfarerProgression } = loadGameModules();
+
+  assert.equal(WayfarerProgression.getWaterCapacity(1), 10);
+  assert.equal(WayfarerProgression.getWaterCapacity(4), 10);
+  assert.equal(WayfarerProgression.getWaterCapacity(5), 12);
+  assert.equal(WayfarerProgression.getWaterCapacity(10), 14);
+  assert.equal(WayfarerProgression.getWaterCapacity(50), 30);
+});
+
+test('XP requirements are about 20 percent higher through Level 50', () => {
+  const { WayfarerProgression } = loadGameModules();
+
+  assert.equal(WayfarerProgression.getXpNeededForLevel(1), 72);
+  assert.equal(WayfarerProgression.getXpNeededForLevel(5), 264);
+  assert.equal(WayfarerProgression.getXpNeededForLevel(7), 360);
+  assert.equal(WayfarerProgression.getXpNeededForLevel(50), 744);
+});
+
 test('later crop unlocks have their required planting tools unlocked in time', () => {
   const { WayfarerProgression } = loadGameModules();
 

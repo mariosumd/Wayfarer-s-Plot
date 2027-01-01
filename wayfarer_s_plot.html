@@ -308,10 +308,6 @@
             </div>
             <p class="text-[11px] font-semibold text-ink-soft">Tap soil to plant, water to sprout faster, harvest when ripe.</p>
           </div>
-          <button id="refill-water-btn" type="button"
-            class="cozy-press shrink-0 px-2.5 py-1.5 rounded-2xl bg-skysoft/20 border border-skysoft/40 text-ink text-[11px] font-extrabold flex items-center gap-1">
-            <span>⛲</span> Refill
-          </button>
         </div>
 
         <!-- Seed Selector Strip -->
@@ -333,8 +329,14 @@
           </div>
           <div class="farm-land-soil">
             <div id="farm-grid" class="grid grid-cols-3 gap-2.5">
-              <!-- Dynamically rendered 12 plots: 3 open, 6 coin-only, and 3 opened by a Land Deed -->
+              <!-- Dynamically rendered rows of 3 plots -->
             </div>
+          </div>
+          <div class="pt-2">
+            <button id="farm-expand-btn" type="button" disabled
+              class="cozy-press w-full py-2 rounded-2xl bg-honey text-ink font-extrabold text-xs shadow-cozy-sm disabled:opacity-50">
+              Find a Land Deed to expand
+            </button>
           </div>
         </div>
 
@@ -342,7 +344,7 @@
         <div class="bg-parchment/60 border border-sand rounded-2xl p-3 flex items-center gap-2.5">
           <span class="text-lg">🧭</span>
           <p class="text-[11px] font-semibold text-ink-soft leading-snug">
-            Land Deeds open a 3-plot expansion; each new plot still costs coins. Find them in <strong class="text-ink">Explore</strong>!
+            Each Land Deed adds another row of 3 plots. Buy each plot with coins. Find deeds in <strong class="text-ink">Explore</strong>!
           </p>
         </div>
 
@@ -724,23 +726,24 @@
       const NODE_POPULATION = 15;
       const NODE_REFRESH_THRESHOLD = 7;
       const NODE_TYPE_CYCLE = ['seeds', 'seeds', 'water', 'tools', 'deed'];
-      const PLOT_COUNT = 12;
+      const STARTING_PLOT_COUNT = 9;
       const STARTING_OPEN_PLOTS = 3;
-      const DEED_EXPANSION_START = 9;
       const TEST_TOOLS_ENABLED = false;
       let directionHeading = null;
       let radarHitTargets = [];
 
       function getPlotUnlockCost(plotId) {
         if (plotId < STARTING_OPEN_PLOTS) return 0;
-        return plotId < DEED_EXPANSION_START
-          ? 40 + (plotId - STARTING_OPEN_PLOTS) * 25
-          : 190 + (plotId - DEED_EXPANSION_START) * 25;
+        return 40 + (plotId - STARTING_OPEN_PLOTS) * 25;
+      }
+
+      function getWaterCapacity(level) {
+        return window.WayfarerProgression.getWaterCapacity(level);
       }
 
       function createDefaultState() {
         const plots = [];
-        for (let i = 0; i < PLOT_COUNT; i++) {
+        for (let i = 0; i < STARTING_PLOT_COUNT; i++) {
           plots.push({
             id: i,
             unlocked: i < STARTING_OPEN_PLOTS,
@@ -756,9 +759,8 @@
           level: 1,
           xp: 0,
           water: 8,
-          maxWater: 10,
+          maxWater: getWaterCapacity(1),
           deeds: 0,
-          expansionUnlocked: false,
           toolInventory: window.WayfarerTools.createInventory(),
           fertilizers: { compost: 0 },
           selectedSeed: 'sunflower',
@@ -805,6 +807,7 @@
           delete savedState.tools;
           delete savedState.hoeLevel;
           delete savedState.canLevel;
+          delete savedState.expansionUnlocked;
           const toolInventory = window.WayfarerTools.normalizeInventory(
             parsed.toolInventory,
             parsed.tools,
@@ -814,10 +817,13 @@
           const savedSeeds = { ...(parsed.seeds || {}) };
           if (savedSeeds.sunwheat && !savedSeeds.sunflower) savedSeeds.sunflower = savedSeeds.sunwheat;
           delete savedSeeds.sunwheat;
-          const plots = Array.isArray(parsed.plots) && parsed.plots.length === PLOT_COUNT ? parsed.plots : def.plots;
-          plots.forEach((plot) => {
+          const hasValidPlots = Array.isArray(parsed.plots) && parsed.plots.length >= STARTING_PLOT_COUNT &&
+            parsed.plots.length % 3 === 0 && parsed.plots.every((plot) => plot && typeof plot === 'object');
+          const plots = hasValidPlots ? parsed.plots : def.plots;
+          plots.forEach((plot, index) => {
+            plot.id = index;
             if (plot.crop === 'sunwheat') plot.crop = 'sunflower';
-            plot.unlockCost = getPlotUnlockCost(plot.id);
+            plot.unlockCost = getPlotUnlockCost(index);
           });
           if (progression) {
             progression.getUnlockedFertilizers(parsed.level || def.level).forEach((key) => {
@@ -828,9 +834,9 @@
             ...def,
             ...savedState,
             seeds: { ...def.seeds, ...savedSeeds },
+            maxWater: getWaterCapacity(parsed.level || def.level),
             toolInventory,
             fertilizers,
-            expansionUnlocked: Boolean(parsed.expansionUnlocked) || plots.slice(DEED_EXPANSION_START).some((plot) => plot.unlocked),
             stats: { ...def.stats, ...(parsed.stats || {}) },
             walkSim: TEST_TOOLS_ENABLED && Boolean(parsed.walkSim),
             playerOffset: parsed.playerOffset || { x: 0, y: 0 },
@@ -950,6 +956,7 @@
         while (state.xp >= needed) {
           state.xp -= needed;
           state.level += 1;
+          state.maxWater = getWaterCapacity(state.level);
           const cfg = window.WayfarerProgression ? window.WayfarerProgression.getLevelConfig(state.level) : null;
           const bonus = cfg ? cfg.levelUpCoins : 20;
           state.coins += bonus;
@@ -988,6 +995,7 @@
           const fertilizer = progression && progression.FERTILIZERS[key];
           unlocks.push(`${fertilizer ? fertilizer.emoji + ' ' + fertilizer.name : key} (+2)`);
         });
+        if (reward.level % 5 === 0) unlocks.push(`Watering Can capacity +2 (${getWaterCapacity(reward.level)} max)`);
 
         $('level-up-title').textContent = `You reached Level ${reward.level}!`;
         $('level-up-note').textContent = config
@@ -1192,7 +1200,7 @@
           showToast(`💧 Spring Dew refilled your can (+${bonusCoins}🪙)!`, 'sky');
         } else if (node.type === 'deed') {
           state.deeds += 1;
-          showToast('📜 Found a Land Deed! Open three more plots; each will still cost coins.', 'honey');
+          showToast('📜 Found a Land Deed! Expand the garden with another row of 3 plots.', 'honey');
         } else if (node.type === 'tools') {
           const drop = window.WayfarerTools.findTool(state.toolInventory, state.level);
           const tool = drop && window.WayfarerProgression.TOOLS[drop.id];
@@ -1520,24 +1528,38 @@
       // ============================================================
       // 6. FARM LOGIC
       // ============================================================
+      function expandLand() {
+        if (state.deeds <= 0) {
+          showToast('Find a Land Deed in Explore to add another row of plots.', 'terra');
+          return;
+        }
+
+        state.deeds -= 1;
+        const firstPlotId = state.plots.length;
+        for (let index = 0; index < 3; index += 1) {
+          const id = firstPlotId + index;
+          state.plots.push({
+            id,
+            unlocked: false,
+            unlockCost: getPlotUnlockCost(id),
+            crop: null,
+            plantedAt: null,
+            watered: false,
+          });
+        }
+        playChime('harvest');
+        showToast('📜 A new row of 3 plots is ready. Buy each plot with coins.', 'sage');
+        saveState();
+        renderAll();
+      }
+
       function handlePlotTap(plotId) {
         const plot = state.plots.find((p) => p.id === plotId);
         if (!plot) return;
 
-        // Locked plot -> buy with coins; a Land Deed first opens the final 3-plot expansion.
+        // Locked plot -> buy with coins after its row is generated by a Land Deed.
         if (!plot.unlocked) {
-          if (plot.id >= DEED_EXPANSION_START && !state.expansionUnlocked) {
-            if (state.deeds <= 0) {
-              showToast('Need 1 Land Deed to open 3 more plots. Each new plot still costs coins.', 'terra');
-              return;
-            }
-            state.deeds -= 1;
-            state.expansionUnlocked = true;
-            playChime('harvest');
-            showToast('📜 Land expansion opened! Buy each of the 3 new plots with coins.', 'sage');
-            saveState();
-            renderAll();
-          } else if (state.coins >= plot.unlockCost) {
+          if (state.coins >= plot.unlockCost) {
             state.coins -= plot.unlockCost;
             plot.unlocked = true;
             playChime('harvest');
@@ -1624,7 +1646,7 @@
         // Growing -> Water it if dry
         if (!plot.watered) {
           if (state.water <= 0) {
-            showToast('Watering can is empty! Tap Refill above.', 'sky');
+            showToast('Watering can is empty! Find Spring Dew in Explore to refill it.', 'sky');
             return;
           }
           state.water -= 1;
@@ -1693,19 +1715,22 @@
       function renderFarmGrid() {
         const grid = $('farm-grid');
         if (!grid) return;
+        const expandButton = $('farm-expand-btn');
+        if (expandButton) {
+          expandButton.disabled = state.deeds <= 0;
+          expandButton.textContent = state.deeds > 0
+            ? `📜 Expand · ${state.deeds} deed${state.deeds === 1 ? '' : 's'} (add 3 plots)`
+            : 'Find a Land Deed to expand';
+        }
         const now = Date.now();
 
         grid.innerHTML = state.plots.map((plot) => {
           if (!plot.unlocked) {
-            const needsDeed = plot.id >= DEED_EXPANSION_START && !state.expansionUnlocked;
-            const label = needsDeed
-              ? state.deeds > 0 ? '📜 Expand' : '🔒 Expansion'
-              : `🪙 ${plot.unlockCost}`;
             return `
               <button type="button" data-plot="${plot.id}"
                 class="plot-btn cozy-press aspect-square rounded-2xl border-2 border-dashed border-sage/40 bg-parchment/50 flex flex-col items-center justify-center gap-1 text-ink-soft">
                 <span class="text-xl opacity-70">🔒</span>
-                <span class="text-[10px] font-extrabold">${label}</span>
+                <span class="text-[10px] font-extrabold">🪙 ${plot.unlockCost}</span>
               </button>
             `;
           }
@@ -2111,7 +2136,7 @@
         if (!imported || typeof imported !== 'object' ||
             !Number.isFinite(imported.level) || !Number.isFinite(imported.coins) ||
             !imported.seeds || typeof imported.seeds !== 'object' ||
-            !Array.isArray(imported.plots) || imported.plots.length !== 12) {
+            !Array.isArray(imported.plots) || imported.plots.length < STARTING_PLOT_COUNT || imported.plots.length % 3 !== 0) {
           throw new Error('That file is not a valid Wayfarer’s Plot save backup.');
         }
         safeWriteStorage(STORAGE_KEY, JSON.stringify(imported));
@@ -2157,18 +2182,10 @@
           if (btn) btn.addEventListener('click', () => switchTab(tab));
         });
 
-        // Header Install & Refill Water
+        // Header Install
         if ($('hdr-install-btn')) $('hdr-install-btn').addEventListener('click', triggerInstall);
         if ($('pouch-install-btn')) $('pouch-install-btn').addEventListener('click', triggerInstall);
-        if ($('refill-water-btn')) {
-          $('refill-water-btn').addEventListener('click', () => {
-            state.water = state.maxWater;
-            playChime('water');
-            showToast('⛲ Watering can refilled!', 'sky');
-            saveState();
-            renderHeader();
-          });
-        }
+        if ($('farm-expand-btn')) $('farm-expand-btn').addEventListener('click', expandLand);
 
         // Walk Sim toggle & controls
         if (TEST_TOOLS_ENABLED && $('walk-sim-toggle')) {

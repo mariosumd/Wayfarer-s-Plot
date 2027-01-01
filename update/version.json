@@ -1,6 +1,6 @@
 {
-  "version": "0.1.7",
-  "releaseNotes": "Adds level-aware seeds, deed-opened plots, and a cleaner Pouch inventory.",
+  "version": "0.1.10",
+  "releaseNotes": "Raises XP requirements across the leveling curve by about 20%.",
   "assets": [
     "./wayfarer_s_plot.html",
     "./game/wayfarer_s_plot_progression.js",

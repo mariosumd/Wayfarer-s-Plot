@@ -61,7 +61,7 @@
    */
   const LEVEL_CONFIG = {
     1: {
-      xpToNext: 60,
+      xpToNext: 72,
       levelUpCoins: 20,
       unlocksCrops: ['sunflower'],
       unlocksTools: ['wood_hoe'],
@@ -69,7 +69,7 @@
       note: 'Start with Sunflower & Wood Hoe.',
     },
     2: {
-      xpToNext: 100,
+      xpToNext: 120,
       levelUpCoins: 25,
       unlocksCrops: ['moonberry'],
       unlocksTools: [],
@@ -77,7 +77,7 @@
       note: 'Moonberry unlocked (needs Wood Hoe).',
     },
     3: {
-      xpToNext: 140,
+      xpToNext: 168,
       levelUpCoins: 35,
       unlocksCrops: [],
       unlocksTools: ['iron_trowel'],
@@ -85,7 +85,7 @@
       note: 'Iron Trowel replaces Wood Hoe for every crop.',
     },
     4: {
-      xpToNext: 180,
+      xpToNext: 216,
       levelUpCoins: 45,
       unlocksCrops: ['lavender'],
       unlocksTools: [],
@@ -93,7 +93,7 @@
       note: 'Lavender unlocked (requires Iron Trowel).',
     },
     5: {
-      xpToNext: 220,
+      xpToNext: 264,
       levelUpCoins: 60,
       unlocksCrops: [],
       unlocksTools: ['copper_scythe'],
@@ -101,7 +101,7 @@
       note: 'Compost & Copper Scythe unlocked.',
     },
     6: {
-      xpToNext: 280,
+      xpToNext: 336,
       levelUpCoins: 80,
       unlocksCrops: ['cloudberry'],
       unlocksTools: [],
@@ -131,7 +131,7 @@
 
   for (let level = 7; level <= 50; level += 1) {
     LEVEL_CONFIG[level] = {
-      xpToNext: 300 + Math.floor((level - 7) / 5) * 40,
+      xpToNext: 360 + Math.floor((level - 7) / 5) * 48,
       levelUpCoins: 90 + (level - 7) * 5,
       unlocksCrops: [],
       unlocksTools: [],
@@ -142,7 +142,7 @@
   FUTURE_CROP_KEYS.forEach((crop, index) => {
     const level = 7 + index * 2;
     LEVEL_CONFIG[level] = {
-      xpToNext: 300 + Math.floor((level - 7) / 5) * 40,
+      xpToNext: 360 + Math.floor((level - 7) / 5) * 48,
       levelUpCoins: 90 + (level - 7) * 5,
       unlocksCrops: [crop],
       unlocksTools: [],
@@ -154,7 +154,7 @@
     const numericLevel = Number(level);
     const current = LEVEL_CONFIG[numericLevel] || {};
     LEVEL_CONFIG[numericLevel] = {
-      xpToNext: 300 + Math.floor((numericLevel - 7) / 5) * 40,
+      xpToNext: 360 + Math.floor((numericLevel - 7) / 5) * 48,
       levelUpCoins: 90 + (numericLevel - 7) * 5,
       unlocksCrops: current.unlocksCrops || [],
       unlocksTools: current.unlocksTools || [],
@@ -201,6 +201,11 @@
 
   function getXpNeededForLevel(level) {
     return getLevelConfig(level).xpToNext;
+  }
+
+  function getWaterCapacity(level) {
+    const currentLevel = Math.max(1, Number(level) || 1);
+    return 10 + Math.floor(currentLevel / 5) * 2;
   }
 
   function getUnlockedCrops(level) {
@@ -283,6 +288,7 @@
     CROP_REQUIREMENTS,
     getLevelConfig,
     getXpNeededForLevel,
+    getWaterCapacity,
     getUnlockedCrops,
     pickSeedDrop,
     getUnlockedTools,

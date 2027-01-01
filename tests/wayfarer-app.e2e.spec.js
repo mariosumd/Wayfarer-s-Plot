@@ -8,6 +8,7 @@ test('opens the farm and plants the seed selected above the plots', async ({ pag
   const seedButtons = page.locator('#seed-bar [data-seed]');
   await expect(seedButtons).toHaveCount(1);
   await expect(seedButtons.first()).toHaveAttribute('data-seed', 'sunflower');
+  await expect(page.locator('#farm-grid [data-plot]')).toHaveCount(9);
   await expect(page.locator('#farm-grid .farm-bed-empty')).toHaveCount(3);
   await expect(page.locator('#farm-grid [data-plot="3"]')).toContainText('40');
 
@@ -126,23 +127,23 @@ test('replenishes the radar to 15 spots when fewer than 7 remain', async ({ page
   await expect(page.locator('#nodes-list [data-collect]')).toHaveCount(15);
 });
 
-test('a Land Deed opens three coin-priced plots without making them free', async ({ page }) => {
+test('each Land Deed adds a coin-priced row of three plots', async ({ page }) => {
   await page.goto('/wayfarer_s_plot.html');
   await page.evaluate(() => {
-    localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({ level: 1, coins: 1000, deeds: 1 }));
+    localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({ level: 1, coins: 1000, deeds: 2 }));
   });
   await page.reload();
 
   await page.locator('#farm-grid [data-plot="3"]').click();
   let savedFarm = await page.evaluate(() => JSON.parse(localStorage.getItem('wayfarers_plot_save_v2')));
   expect(savedFarm.coins).toBe(960);
-  expect(savedFarm.deeds).toBe(1);
+  expect(savedFarm.deeds).toBe(2);
 
-  await page.locator('#farm-grid [data-plot="9"]').click();
+  await page.locator('#farm-expand-btn').click();
   savedFarm = await page.evaluate(() => JSON.parse(localStorage.getItem('wayfarers_plot_save_v2')));
-  expect(savedFarm.expansionUnlocked).toBe(true);
+  expect(savedFarm.plots).toHaveLength(12);
   expect(savedFarm.plots[9].unlocked).toBe(false);
-  expect(savedFarm.deeds).toBe(0);
+  expect(savedFarm.deeds).toBe(1);
   expect(savedFarm.coins).toBe(960);
 
   await page.locator('#farm-grid [data-plot="9"]').click();
@@ -152,6 +153,47 @@ test('a Land Deed opens three coin-priced plots without making them free', async
   expect(savedFarm.plots[10].unlocked).toBe(true);
   expect(savedFarm.plots[11].unlocked).toBe(false);
   expect(savedFarm.coins).toBe(555);
+
+  await page.locator('#farm-expand-btn').click();
+  savedFarm = await page.evaluate(() => JSON.parse(localStorage.getItem('wayfarers_plot_save_v2')));
+  expect(savedFarm.plots).toHaveLength(15);
+  expect(savedFarm.plots[12].unlocked).toBe(false);
+  expect(savedFarm.deeds).toBe(0);
+  expect(savedFarm.coins).toBe(555);
+});
+
+test('only collecting Spring Dew refills the watering can', async ({ page }) => {
+  await page.addInitScript(() => {
+    const nodes = Array.from({ length: 15 }, (_, index) => {
+      const angle = (index / 15) * Math.PI * 2;
+      return {
+        id: `water-test-${index}`,
+        type: index === 0 ? 'water' : 'tools',
+        x: index === 0 ? 40 : Math.cos(angle) * 180,
+        y: index === 0 ? 0 : Math.sin(angle) * 180,
+        collected: false,
+      };
+    });
+    localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({
+      water: 1,
+      maxWater: 10,
+      playerOffset: { x: 0, y: 0 },
+      nodes,
+    }));
+  });
+  await page.goto('/wayfarer_s_plot.html');
+  await expect(page.locator('#refill-water-btn')).toHaveCount(0);
+  await expect(page.locator('#hdr-water')).toHaveText('1/10');
+  await page.locator('#nav-explore').click();
+  const marker = await page.locator('#radar-canvas').evaluate((canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    const maxRadius = rect.width / 2 - 6;
+    return { x: rect.width / 2 + (40 / 250) * maxRadius, y: rect.height / 2 };
+  });
+  await page.locator('#radar-canvas').click({ position: marker });
+  await expect(page.locator('#radar-tooltip')).toContainText('Spring Dew');
+  await page.locator('#radar-tooltip-collect').click();
+  await expect(page.locator('#hdr-water')).toHaveText('10/10');
 });
 
 test('shows the level 50 soil booster in the pouch', async ({ page }) => {
@@ -164,6 +206,43 @@ test('shows the level 50 soil booster in the pouch', async ({ page }) => {
   await page.locator('#nav-pouch').click();
 
   await expect(page.getByText('Evergreen Compost')).toBeVisible();
+  await expect(page.locator('#stat-can')).toHaveText('30 max');
+});
+
+test('gives a watering can capacity upgrade when reaching a multiple of five', async ({ page }) => {
+  await page.goto('/wayfarer_s_plot.html');
+  await page.evaluate(() => {
+    const nodes = Array.from({ length: 15 }, (_, index) => {
+      const angle = (index / 15) * Math.PI * 2;
+      return {
+        id: `level-up-test-${index}`,
+        type: index === 0 ? 'seeds' : 'tools',
+        x: index === 0 ? 40 : Math.cos(angle) * 180,
+        y: index === 0 ? 0 : Math.sin(angle) * 180,
+        collected: false,
+      };
+    });
+    const xpToNext = window.WayfarerProgression.getXpNeededForLevel(4);
+    localStorage.setItem('wayfarers_plot_save_v2', JSON.stringify({
+      level: 4,
+      xp: xpToNext - 18,
+      nodes,
+      playerOffset: { x: 0, y: 0 },
+    }));
+  });
+  await page.reload();
+  await page.locator('#nav-explore').click();
+  const marker = await page.locator('#radar-canvas').evaluate((canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    const maxRadius = rect.width / 2 - 6;
+    return { x: rect.width / 2 + (40 / 250) * maxRadius, y: rect.height / 2 };
+  });
+  await page.locator('#radar-canvas').click({ position: marker });
+  await page.locator('#radar-tooltip-collect').click();
+
+  await expect(page.locator('#hdr-level')).toHaveText('Lv. 5');
+  await expect(page.locator('#hdr-water')).toHaveText('8/12');
+  await expect(page.locator('#level-up-unlocks')).toContainText('Watering Can capacity +2 (12 max)');
 });
 
 test('hides locked pouch items until the player owns them', async ({ page }) => {

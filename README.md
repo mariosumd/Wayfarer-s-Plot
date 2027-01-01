@@ -24,7 +24,9 @@ Use **Dark Mode** in Pouch → Settings & Updates to switch appearance; the pref
 
 Exploration is GPS-only in this build. The radar shows 15 forage spots across 250 meters, refreshes to 15 when fewer than 7 remain nearby, and allows collection within 50 meters. Seed drops favor crops unlocked at the player's level, with a 5% chance to find one unlocked in the next two levels. Tap a radar spot to see its type and distance. Walk Mode and manual spot refresh remain marked as test tools but are disabled; their code is gated by `TEST_TOOLS_ENABLED` in `wayfarer_s_plot.html`.
 
-New farms start with 3 of 12 plots open. The next 6 plots can be bought with coins. A Land Deed opens the final 3-plot expansion, and each of those plots still needs to be bought with coins.
+New farms start with 9 plots, with 3 open to plant and 6 available to buy with coins. Each Land Deed adds another row of 3 plots; buy each new plot with coins. There is no fixed limit to the number of garden rows. The watering can refills when you collect Spring Dew in Explore.
+
+The watering can gains 2 capacity every 5 levels, reaching 30 at Level 50. XP requirements are about 20% higher across the progression curve, with the larger milestones retaining their existing level unlocks.
 
 The Pouch lists unlocked seeds and soil boosters, plus locked items the player already owns.
 
